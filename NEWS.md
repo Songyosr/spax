@@ -1,5 +1,8 @@
 # spax (development version)
 
+* `sample_pmf()` keeps a single retained draw in its original cell during
+  partial evolution. When all iterations have zero draws, evolving samples
+  return missing cells by default and zeros with `replace_0 = FALSE`.
 * Version 0.7.0 is archived on Zenodo: cite it as doi:10.5281/zenodo.23585582.
   doi:10.5281/zenodo.23438611 refers to all versions.
 * Guides, README and help pages call the number that a method of the two-step
