@@ -83,6 +83,27 @@ test_that("only non-missing template cells are origins and prepare_allocation ac
   expect_s3_class(inputs, "ae_prepared_inputs")
 })
 
+test_that("capped travel gives the same E2SFCA scores from a matrix and a raster", {
+  g <- tt_grid(3)
+  facility <- tt_points(terra::xyFromCell(g, 5), "centre")
+  travel <- function(type) {
+    calc_travel_time(g * 0.01, facility, g, ids = "id", buffer = 0,
+                     max_time = 1.1, type = type)
+  }
+  times <- travel("matrix")
+  supply <- c(centre = 10)
+  demand <- stats::setNames(rep(1, 9), rownames(times))
+  numeric_data <- prep_data(demand, supply, times)
+  raster_data <- prep_data(g, supply, travel("raster"))
+
+  # The four side neighbours have a finite one-minute trip beyond the step
+  # threshold. The four corners have no route within the travel-time cutoff.
+  spec <- spec_e2sfca(decay_step(0.5))
+  expected <- c(NA, 0, NA, 0, 10, 0, NA, 0, NA)
+  expect_equal(unname(spax(numeric_data, spec)$access[, 1L]), expected)
+  expect_equal(unname(terra::values(spax(raster_data, spec)$accessibility)[, 1L]), expected)
+})
+
 test_that("invalid inputs fail clearly", {
   g <- tt_grid()
   fr <- terra::init(g, 0.01)

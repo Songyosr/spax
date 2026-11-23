@@ -21,9 +21,12 @@
 #'
 #' **Accessibility scores on numeric data.** With numeric data (demand, supply and a
 #' travel matrix) a 2SFCA-family specification gives the scores at the active origins,
-#' computed by the
-#' same engine and the same rules (the cells that reach no facility are `NA`, and the
-#' overall layer of demand groups is the same). The result is a `spax_access_values`, a
+#' computed by the same engine as for raster data. Infinite travel times mark absent
+#' routes, as do missing times accepted with `missing_travel = "omit"` in [prep_data()].
+#' An origin with no route to any facility has score `NA`.
+#' An origin whose finite trips all have zero decay weight has score 0. With demand
+#' groups this rule applies to each group's score (see [spax_e2sfca()] for the overall
+#' layer). The result is a `spax_access_values`, a
 #' list with `access`, a matrix with one row per active origin and one column per layer,
 #' not a raster (see [spax_access_values-methods]). Numeric data has one supply
 #' measure, `"supply"`, so there is one measure, and an origin with zero or unknown
