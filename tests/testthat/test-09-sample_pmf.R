@@ -95,9 +95,12 @@ test_that("zero cells are NA unless replace_0 = FALSE", {
   expect_true(all(is.na(sparse) | sparse > 0))
   expect_equal(kept, ifelse(is.na(sparse), 0, sparse))
 
-  expect_true(all(is.na(terra::values(sample_pmf(pmf, n = 0, seed = 1)))))
-  expect_true(all(terra::values(sample_pmf(pmf, n = 0, replace_0 = FALSE,
-                                           seed = 1)) == 0))
+  for (prop in c(1, 0.1)) {
+    empty <- sample_pmf(pmf, n = 0, iterations = 2, evolve_prop = prop)
+    zeros <- sample_pmf(pmf, n = 0, iterations = 2, evolve_prop = prop, replace_0 = FALSE)
+    expect_equal(unname(is.na(terra::values(empty))), matrix(TRUE, terra::ncell(pmf), 2))
+    expect_equal(unname(terra::values(zeros)), matrix(0, terra::ncell(pmf), 2))
+  }
   expect_equal(layer_sums(sample_pmf(sample_test_pmf(nrows = 1, ncols = 1),
                                      n = 10, seed = 1)), 10)
 })
@@ -111,6 +114,12 @@ test_that("evolve_prop controls how samples carry over between iterations", {
   )
   expect_equal(terra::nlyr(frozen), 1)
   expect_equal(layer_sums(frozen), 100)
+
+  # A single retained draw stays in the only cell with positive probability.
+  point_mass <- toy_rast(c(0, 0, 0, 1), 1, 4)
+  retained <- sample_pmf(point_mass, n = 1, iterations = 4, evolve_prop = 0.1,
+                         replace_0 = FALSE, seed = 42)
+  expect_equal(unname(terra::values(retained)), matrix(c(0, 0, 0, 1), 4, 4))
 
   for (prop in c(0.001, 0.5, 0.999)) {
     evolving <- sample_pmf(pmf, n = 100, iterations = 5, evolve_prop = prop,

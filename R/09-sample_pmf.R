@@ -346,10 +346,10 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
                                   replace_0 = TRUE, snap = FALSE) {
   # Create empty multi-layer template for results
   result <- rast(x, nlyrs = iterations)
-  values(result) <- 0
 
-  # Early return if no samples needed
-  if (sum(n_samples) == 0) {
+  total_n <- sum(n_samples)
+  if (total_n == 0) {
+    values(result) <- if (replace_0) NA_real_ else 0
     return(result)
   }
 
@@ -359,7 +359,6 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
   old_n <- sample_est$old_n
 
   total_new_n <- sum(new_n)
-  total_n <- sum(n_samples)
 
   # Initialize storage for all cell indices
   all_cells <- rep(NA_real_, total_n)
@@ -392,11 +391,8 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
       if (length(idx_current) > 0) {
         # Get samples from previous iteration
         idx_previous <- which(layer_indices == (i - 1))
-        retained_cells <- sample(all_cells[idx_previous],
-          size = length(idx_current),
-          replace = FALSE
-        )
-        all_cells[idx_current] <- retained_cells
+        retained <- sample.int(length(idx_previous), size = length(idx_current))
+        all_cells[idx_current] <- all_cells[idx_previous[retained]]
       }
     }
   }
