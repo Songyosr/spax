@@ -415,6 +415,17 @@
   do.call(calc_decay, c(list(distance = distance), params, list(snap = snap)))
 }
 
+# An absent route has an NA weight in both FCA passes. A finite route may
+# legitimately have weight zero, for example beyond a step threshold.
+.fca_mask_absent_travel <- function(distance, weights) {
+  # A finite sum rules out both missing and infinite distances without
+  # allocating a matrix-sized mask. On overflow, check the entries below.
+  if (is.finite(sum(distance))) return(weights)
+  absent <- which(!is.finite(distance))
+  if (!all(is.na(weights[absent]))) weights[absent] <- NA_real_
+  weights
+}
+
 # The decay weights of one decay_params list for the block engine.
 # Returns `rasters`, the named SpatRasters the weights are read from, and
 # `weights(b, rows)`, which gives the weights of the block rows `rows` as a
@@ -455,9 +466,10 @@
     return(list(
       rasters = rasters,
       weights = function(b, rows) {
+        d <- b[[dist_key]][rows, , drop = FALSE]
         W <- b[[nm]][rows, order, drop = FALSE]
-        .check_finite_weights(b[[dist_key]][rows, , drop = FALSE], W)
-        W
+        .check_finite_weights(d, W)
+        .fca_mask_absent_travel(d, W)
       }
     ))
   }
@@ -508,7 +520,7 @@
         }
         args[arg] <- list(if (ncol(x) == 1L) x[, 1L] else x)
       }
-      if (builtin) {
+      weights <- if (builtin) {
         W <- do.call(calc_decay, c(list(distance = d, method = method, snap = TRUE), args))
         .check_finite_weights(d, W)
         W
@@ -518,6 +530,7 @@
           list(distance = d, kernel = method, snap = TRUE), args, list(.d1 = TRUE)
         ))
       }
+      .fca_mask_absent_travel(d, weights)
     }
   )
 }

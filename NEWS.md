@@ -1,5 +1,9 @@
 # spax (development version)
 
+* The 2SFCA family now gives the same score with a travel matrix or raster
+  after a travel-time cutoff. An origin with no route scores `NA`, and an
+  origin whose finite trips all have zero decay weight scores zero. With
+  demand groups, this rule applies to each group's score.
 * `calc_travel_time()` checks the template's map units before computing travel
   times. A projected grid in feet now raises the documented metre-grid error.
 * `sample_pmf()` keeps a single retained draw in its original cell during

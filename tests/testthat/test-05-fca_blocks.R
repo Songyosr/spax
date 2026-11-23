@@ -745,14 +745,20 @@ test_that("decay function layers are matched to facilities by name", {
                "must be the distance layer names")
 })
 
-test_that("an infinite weight where travel is missing is not refused (D1)", {
+test_that("weights from a custom raster function count only on finite routes", {
   f <- fca_toy()
   d <- f$distance
-  terra::values(d)[1, 1] <- NA
-  inf_where_missing <- function(distance, sigma) {
-    w <- exp(-distance^2 / (2 * sigma^2))
-    terra::ifel(is.na(distance), Inf, w)
+  times <- terra::values(d)
+  times[1, ] <- c(NA, Inf)
+  times[2, 1] <- NA
+  d <- terra::setValues(d, times)
+  custom <- function(distance, sigma) {
+    terra::ifel(is.na(distance), Inf, terra::ifel(distance == Inf, 1,
+                                                  exp(-distance^2 / (2 * sigma^2))))
   }
-  expect_no_error(spax_e2sfca(f$demand, f$supply_vector, d,
-                              decay_params = list(method = inf_where_missing, sigma = 2)))
+  got <- spax_e2sfca(f$demand, f$supply_vector, d,
+                     decay_params = list(method = custom, sigma = 2))
+  times[!is.finite(times)] <- NA_real_
+  expected <- fca_oracle(terra::values(f$demand)[, 1L], exp(-times^2 / 8), S = f$supply_vector)
+  expect_equal(unname(terra::values(got$accessibility)), expected)
 })
