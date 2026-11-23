@@ -32,6 +32,22 @@ test_that("uniform friction gives straight-line times within the raster approxim
   expect_equal(unname(m[d == 0, 1]), 0)
 })
 
+test_that("travel time requires a grid in metres", {
+  # Same physical grid and facility, with 100 m between neighbouring centres.
+  neighbour_time <- function(unit, metres_per_unit) {
+    g <- terra::rast(nrows = 3, ncols = 3, xmin = 500000 / metres_per_unit,
+                     xmax = 500300 / metres_per_unit, ymin = 0, ymax = 300 / metres_per_unit,
+                     crs = paste0("+proj=utm +zone=30 +datum=WGS84 +units=", unit))
+    terra::values(g) <- 1
+    facility <- terra::vect(terra::xyFromCell(g, 5), crs = terra::crs(g))
+    facility$id <- "centre"
+    times <- calc_travel_time(g * 0.01, facility, g, ids = "id", buffer = 0)
+    unname(times[6, 1])
+  }
+  expect_equal(neighbour_time("m", 1), 1, tolerance = 1e-6)
+  expect_error(neighbour_time("ft", 0.3048), "projected coordinate reference system in metres")
+})
+
 test_that("barriers force detours, max_time removes edges, rasters match", {
   g <- tt_grid()
   fac <- tt_points(cbind(c(550, 1550), c(1050, 1050)), c("west", "east"))
@@ -73,6 +89,9 @@ test_that("invalid inputs fail clearly", {
   fac <- tt_points(cbind(1050, 1050), "c")
   lonlat <- terra::rast(nrows = 5, ncols = 5)
   expect_error(calc_travel_time(fr, fac, lonlat, ids = "id"), "projected")
+  no_crs <- terra::rast(g)
+  terra::crs(no_crs) <- ""
+  expect_error(calc_travel_time(fr, fac, no_crs, ids = "id"), "in metres")
   expect_error(calc_travel_time(fr, fac, g, ids = "nope"), "ids must name")
   expect_error(calc_travel_time(fr, tt_points(cbind(c(10, 20), c(10, 20)), c("a", "a")), g,
                                 ids = "id"), "unique")

@@ -80,7 +80,8 @@ calc_travel_time <- function(friction, facilities, template, ids,
   if (!inherits(template, "SpatRaster") || terra::nlyr(template) != 1L) {
     .stop("template must be a one-layer SpatRaster")
   }
-  if (terra::is.lonlat(template)) {
+  # linearUnits() gives metres per map unit and returns zero for angular grids.
+  if (!isTRUE(terra::linearUnits(template) == 1)) {
     .stop("template must use a projected coordinate reference system in metres")
   }
   res <- terra::res(template)

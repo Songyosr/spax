@@ -1,5 +1,7 @@
 # spax (development version)
 
+* `calc_travel_time()` checks the template's map units before computing travel
+  times. A projected grid in feet now raises the documented metre-grid error.
 * `sample_pmf()` keeps a single retained draw in its original cell during
   partial evolution. When all iterations have zero draws, evolving samples
   return missing cells by default and zeros with `replace_0 = FALSE`.
