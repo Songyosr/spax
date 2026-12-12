@@ -1,5 +1,8 @@
 # spax (development version)
 
+* CLM and Huff models now allocate demand correctly when finite choice
+  weights are so large that their sum overflows or so small that its
+  reciprocal overflows. This also applies to grouped models and fitting.
 * `calc_normalize(method = "reference")` preserves matrix dimensions and
   names when a non-positive reference gives all missing values.
 * `gather_weighted()` now returns one row when a single aggregation unit

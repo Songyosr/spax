@@ -4,6 +4,18 @@
 # section tests declared decay kernels (SPAX-052): decay_kernel() declarations
 # passed as `family`.
 
+test_that("CLM conserves demand when the sum or its reciprocal overflows", {
+  # Two finite weights of 2^1023, then one positive subnormal Gaussian weight.
+  near <- matrix(0, 1, 2, dimnames = list("o", c("a", "b")))
+  equal <- prep_data(c(o = 10), c(a = 2, b = 2), near)
+  model <- spec_clm(decay_gaussian(1), outside = 0, beta = 1023)
+  expect_equal(fitted(spax(equal, model)), c(a = 5, b = 5))
+
+  far <- matrix(38, 1, 1, dimnames = list("o", "f"))
+  single <- prep_data(c(o = 10), c(f = 1), far)
+  expect_equal(fitted(spax(single, model)), c(f = 10))
+})
+
 test_that("static CLM reaches its constant-map equilibrium in one pass", {
   f <- alloc_huff_case()
   p <- clm_allocation(f$inputs, kappa = 1 / 3)

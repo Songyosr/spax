@@ -48,6 +48,26 @@ test_that("a lean bind gives identical vectors and counts to the full bind", {
   }
 })
 
+test_that("full and lean CLM include outside weights at both numeric extremes", {
+  supply <- c(f1 = 2, f2 = 2, f3 = 1)
+  near <- matrix(c(0, 0, Inf), 1, dimnames = list("o", names(supply)))
+  far <- matrix(c(Inf, Inf, 38), 1, dimnames = dimnames(near))
+  single <- prepare_allocation(c(o = 6), supply, near)
+  grouped <- prepare_allocation(list(a = c(o = 6), b = c(o = 4)), supply,
+                                list(a = near, b = far))
+  # Group a splits three ways, group b splits equally with its outside option.
+  v0 <- c(a = 2^1023, b = exp(-722))
+  for (keep in list(NULL, "flow_outside")) {
+    counts <- function(inputs, outside) {
+      model <- clm_allocation(inputs, beta = 1023, v0 = outside)
+      step <- .bind_theta(model, c(sigma = 1), keep = keep)
+      as.numeric(step$outputs_requested(NULL, "flow_outside")$flow_outside)
+    }
+    expect_equal(counts(single, v0[[1]]), c(2, 2, 0, 2))
+    expect_equal(counts(grouped, v0), c(2, 2, 2, 4))
+  }
+})
+
 test_that("a lean step keeps no matrix-sized object in its frame", {
   # Memory accounting can shift with R internals; skipped in CRAN checks
   skip_on_cran()
