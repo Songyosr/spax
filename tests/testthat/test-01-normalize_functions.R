@@ -27,6 +27,12 @@ test_that("calc_normalize applies each method to numeric vectors", {
   expect_equal(calc_normalize(x, halve), x / 2)
   expect_equal(calc_normalize(x, halve, factor = 4), x / 4)
 
+  zero <- matrix(0, 2, 2, dimnames = list(c("a", "b"), c("x", "y")))
+  expect_identical(calc_normalize(zero, "reference"),
+                   matrix(NA_real_, 2, 2, dimnames = dimnames(zero)))
+  expect_identical(calc_normalize(c(a = 1, b = 2), "reference", ref_value = 0),
+                   c(a = NA_real_, b = NA_real_))
+
   expect_error(calc_normalize(c(1, -2, 3), "standard"), "non-negative")
   expect_error(calc_normalize(toy_rast(c(1, -2, 3, 4), 2, 2), "identity"),
                "non-negative")

@@ -161,8 +161,10 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
     "standard" = if (x_sum + a0 > 0) x / (x_sum + a0) else x,
     "semi" = if (x_sum + a0 > 1) x / (x_sum + a0) else x,
     "reference" = {
-      if (is.null(ref_value)) ref_value <- max(x, na.rm = TRUE)
-      if (ref_value > 0) x / ref_value else rep(NA_real_, length(x))
+      if (is.null(ref_value)) ref_value <- max(0, x, na.rm = TRUE)
+      if (ref_value > 0) return(x / ref_value)
+      x[] <- NA_real_
+      x
     }
   )
 }

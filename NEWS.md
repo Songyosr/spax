@@ -1,5 +1,7 @@
 # spax (development version)
 
+* `calc_normalize(method = "reference")` preserves matrix dimensions and
+  names when a non-positive reference gives all missing values.
 * `gather_weighted()` now returns one row when a single aggregation unit
   has several value layers, in both the data frame and matrix formats.
 * `update_pmf()` rejects negative and infinite likelihoods. `transform_pmf()`
