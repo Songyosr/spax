@@ -78,7 +78,9 @@ layer). The result is a \code{spax_access_values}, a
 list with \code{access}, a matrix with one row per active origin and one column per layer,
 not a raster (see \link{spax_access_values-methods}). Numeric data has one supply
 measure, \code{"supply"}, so there is one measure, and an origin with zero or unknown
-demand has no row. A raster \code{sigma} (a variable catchment) is refused: "a raster
+demand has no row. See \code{\link[=prep_data]{prep_data()}} for how missing demand in one group can
+change scores at other origins when switching between numeric and raster data.
+A raster \code{sigma} (a variable catchment) is refused: "a raster
 sigma needs raster data".
 
 \strong{Allocation models on raster data.} With raster data and an allocation model

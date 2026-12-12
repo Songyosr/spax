@@ -174,6 +174,14 @@ prepare_allocation <- function(demand, supply, distance,
 #' rasters, and numeric data has one supply measure, `"supply"`. A raster `sigma` (a
 #' variable catchment) needs raster data.
 #'
+#' **Missing demand in one group.** For numeric data, `prep_data()` stops by
+#' default if any group has missing demand at an included origin. With
+#' `missing_demand = "exclude"`, it leaves that origin out of the calculation
+#' for every group. With raster data, 2SFCA-family methods still count the
+#' known demand in that cell when computing each facility's supply-to-demand
+#' ratio. The cell's overall score is `NA`, but the ratio can affect scores
+#' at other cells that share the facility.
+#'
 #' @inheritParams prepare_allocation
 #' @param demand Numeric origin vector, or a named list of them for demand
 #'   groups (see [prepare_allocation()]); or a `SpatRaster` of demand, or a named

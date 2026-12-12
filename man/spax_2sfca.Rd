@@ -101,9 +101,10 @@ accessibility from the shared ratios, with its own weights. The result has
 one layer per group, and an overall layer \verb{<measure>.all}: the average of
 the group scores weighted by the demand of the cell. A group with demand in
 a cell that its travel cannot reach counts with accessibility 0 in the
-overall layer; the overall layer is NA where any group's demand is missing
-or the total demand is 0. With one group the group layer equals the
-ungrouped result.
+overall layer. The overall score is \code{NA} where total demand is zero or any
+group's demand is missing. In a cell with missing demand in one group,
+the other groups' known demand still counts in step 1. With one group
+the group layer equals the ungrouped result.
 
 \code{decay_params} and \code{distance} (and \code{selection_params} of
 \code{\link[=spax_3sfca]{spax_3sfca()}} and \code{\link[=spax_huff2sfca]{spax_huff2sfca()}}, \code{threshold} of \code{\link[=spax_2sfca]{spax_2sfca()}}) are
