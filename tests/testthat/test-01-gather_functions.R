@@ -29,6 +29,15 @@ test_that("gather_weighted sums values times weights for each unit", {
   expect_equal(gather_weighted(td$values, td$weights, snap = TRUE), sums[, 1])
   expect_equal(gather_weighted(td$multi, td$weights, snap = TRUE), sums)
 
+  # One unit still has a column for each scenario.
+  unit <- td$weights[[1]]
+  expect_equal(gather_weighted(td$multi, unit),
+               data.frame(unit_id = "unit1", sim1_weighted_sum = sums[1, 1],
+                          sim2_weighted_sum = sums[1, 2]))
+  expect_equal(gather_weighted(td$multi, unit, simplify = TRUE),
+               td$expected[1, , drop = FALSE])
+  expect_equal(gather_weighted(td$multi, unit, snap = TRUE), sums[1, , drop = FALSE])
+
   # gather_demand() is the same sum under its own column names.
   expect_equal(gather_demand(td$values, td$weights),
                data.frame(location_id = units, potential_demand = sums[, 1]))

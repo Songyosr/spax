@@ -114,10 +114,13 @@ gather_weighted <- function(values, weights, na.rm = TRUE, simplify = FALSE, sna
     }
   }
 
-  # Multi-layer processing using vapply for direct matrix output
-  results <- vapply(1:nlyr(values), function(i) {
+  # vapply drops the unit dimension when there is just one weight layer.
+  units <- nlyr(weights)
+  scenarios <- nlyr(values)
+  results <- vapply(seq_len(scenarios), function(i) {
     .gather_weighted_core(values[[i]], weights, na.rm)
-  }, numeric(nlyr(weights)))
+  }, numeric(units))
+  dim(results) <- c(units, scenarios)
 
   # Fast return for snap mode
   if (snap) {

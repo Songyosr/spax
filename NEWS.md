@@ -1,5 +1,7 @@
 # spax (development version)
 
+* `gather_weighted()` now returns one row when a single aggregation unit
+  has several value layers, in both the data frame and matrix formats.
 * `update_pmf()` rejects negative and infinite likelihoods. `transform_pmf()`
   checks that every layer has a finite total. `sample_pmf()` and
   `transform_demand()` reject negative weights even when they sum to one.
