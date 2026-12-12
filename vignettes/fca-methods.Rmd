@@ -550,6 +550,25 @@ Higgs and Fry (2016)](https://doi.org/10.1016/j.healthplace.2015.11.007). In a
 specification, `decay` and `selection` can be a named list by group, and
 `threshold` a named vector by group.
 
+### When one group's count is missing
+
+A missing count can change the accessibility score **at another place**.
+Suppose two places fall within the same practice's 2SFCA catchment. The
+practice offers 20 appointments a week. Place A has 10 younger and 10 older
+residents. Place B has 90 younger residents and the older count is unknown.
+
+- With **raster data**, the 90 known residents at B still compete for
+  appointments. A's score is 20 / (10 + 10 + 90), about 0.18 appointments
+  per resident per week. B's overall score (`.all`) is `NA`.
+- With **numeric data**, `prep_data()` stops at the missing count by default.
+  Setting `missing_demand = "exclude"` leaves out all of B, including its 90
+  known residents. A's score is then 20 / (10 + 10) = 1 appointment per
+  resident per week.
+
+To match the numeric exclusion rule on a grid, set every group's demand to
+`NA` wherever any group's count is missing **before** running `spax()`.
+Hiding those cells on the finished map leaves the practice ratios in place.
+
 ## Next
 
 - [Inside the E2SFCA calculation](e2sfca-steps.html): rebuild the score one

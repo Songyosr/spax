@@ -992,9 +992,10 @@ compute_access <- function(demand, supply, demand_weights, access_weights,
 #' one layer per group, and an overall layer `<measure>.all`: the average of
 #' the group scores weighted by the demand of the cell. A group with demand in
 #' a cell that its travel cannot reach counts with accessibility 0 in the
-#' overall layer; the overall layer is NA where any group's demand is missing
-#' or the total demand is 0. With one group the group layer equals the
-#' ungrouped result.
+#' overall layer. The overall score is `NA` where total demand is zero or any
+#' group's demand is missing. In a cell with missing demand in one group,
+#' the other groups' known demand still counts in step 1. With one group
+#' the group layer equals the ungrouped result.
 #'
 #' `decay_params` and `distance` (and `selection_params` of
 #' [spax_3sfca()] and [spax_huff2sfca()], `threshold` of [spax_2sfca()]) are

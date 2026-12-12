@@ -170,6 +170,14 @@ origins only: an origin with zero or unknown demand, or left out, has no row in 
 result. The result is a \code{spax_access_values} (see \link{spax_access_values-methods}), not
 rasters, and numeric data has one supply measure, \code{"supply"}. A raster \code{sigma} (a
 variable catchment) needs raster data.
+
+\strong{Missing demand in one group.} For numeric data, \code{prep_data()} stops by
+default if any group has missing demand at an included origin. With
+\code{missing_demand = "exclude"}, it leaves that origin out of the calculation
+for every group. With raster data, 2SFCA-family methods still count the
+known demand in that cell when computing each facility's supply-to-demand
+ratio. The cell's overall score is \code{NA}, but the ratio can affect scores
+at other cells that share the facility.
 }
 \examples{
 # Mainland Cornwall: registered residents, GP FTE and travel minutes
