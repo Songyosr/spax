@@ -1,29 +1,26 @@
-#' Validate inputs for PMF transformation
-#' @noRd
-.chck_transform_pmf_raster <- function(x, snap = FALSE) {
+# Use the same per-layer totals for validation, normalization and sampling.
+# terra can compute these summaries without loading all cells into R.
+.pmf_totals <- function(x, snap = FALSE) {
   if (snap) {
-    return(invisible(TRUE))
+    total <- terra::global(x, "sum", na.rm = TRUE)$sum
+  } else {
+    stats <- terra::global(x, c("min", "sum"), na.rm = TRUE)
+    if (all(is.na(stats$min))) {
+      .stop("Input raster 'x' contains only NA values")
+    }
+    if (any(stats$min < 0, na.rm = TRUE)) {
+      .stop("values in x must be >= 0")
+    }
+    total <- stats$sum
   }
-
-  .chck_class(x, "SpatRaster", "x")
-
-  vals <- terra::values(x)
-
-  if (all(is.na(vals))) {
-    .stop("Input raster 'x' contains only NA values")
+  if (any(is.infinite(total))) {
+    .stop("PMF weights and their total must be finite in every layer")
   }
-
-  if (any(vals < 0, na.rm = TRUE)) {
-    .stop("values in x must be >= 0")
-  }
-
-  totals <- colSums(as.matrix(vals), na.rm = TRUE)
-  if (any(totals <= 0)) {
+  if (!isTRUE(all(total > 0))) {
     .stop("Sum of all values in 'x' (or in one of its layers) is zero - ",
          "cannot create PMF")
   }
-
-  invisible(TRUE)
+  total
 }
 
 #' Transform input into a probability mass function (PMF)
@@ -36,7 +33,9 @@
 #' value), and a polygon's value is copied to every cell it covers.
 #'
 #' @param x A `SpatRaster` containing values to normalize, or a `SpatVector`
-#'   whose attribute values will be rasterized.
+#'   whose attribute values will be rasterized. Each layer must have finite,
+#'   non-negative weights with a positive, finite total. Missing cells are
+#'   excluded from the total and stay missing.
 #' @param value_col Character name of the attribute column to use when `x` is a
 #'   `SpatVector`. Ignored for raster inputs.
 #' @param template `SpatRaster` providing geometry for rasterizing vector
@@ -66,29 +65,14 @@
 #' @md
 transform_pmf <- function(x, value_col = NULL, template = NULL,
                           return_total = FALSE, snap = FALSE) {
-  if (!snap) {
-    if (inherits(x, "SpatRaster")) {
-      .chck_transform_pmf_raster(x)
-    } else if (inherits(x, "SpatVector")) {
-      .chck_vector_input(x, value_col, template)
-    } else {
-      .chck_class(x, "SpatRaster", "x")
-    }
-  }
-
   if (inherits(x, "SpatVector")) {
+    if (!snap) .chck_vector_input(x, value_col, template)
     x <- .rasterize_values(x, template, value_col)
-    if (!snap) {
-      .chck_transform_pmf_raster(x)
-    }
+  } else if (!snap) {
+    .chck_class(x, "SpatRaster", "x")
   }
 
-  total <- terra::global(x, "sum", na.rm = TRUE)$sum # one per layer
-  if (!isTRUE(all(total > 0))) {
-    .stop("Sum of all values in 'x' (or in one of its layers) is zero - ",
-         "cannot create PMF")
-  }
-
+  total <- .pmf_totals(x, snap)
   pmf <- x / total
 
   if (return_total) {

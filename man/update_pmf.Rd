@@ -9,7 +9,8 @@ update_pmf(prior, likelihood, normalize = TRUE, density = FALSE, snap = FALSE)
 \arguments{
 \item{prior}{SpatRaster containing prior PMF (each layer summing to 1)}
 
-\item{likelihood}{SpatRaster containing likelihood surface. With several
+\item{likelihood}{SpatRaster of finite, non-negative likelihoods. Missing
+cells stay missing in the posterior. With several
 layers, prior and likelihood must have the same number of layers, or one
 of them a single layer that applies to every layer of the other.}
 

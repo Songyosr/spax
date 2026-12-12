@@ -12,7 +12,8 @@
 #' beliefs and observed data.
 #'
 #' @param prior SpatRaster containing prior PMF (each layer summing to 1)
-#' @param likelihood SpatRaster containing likelihood surface. With several
+#' @param likelihood SpatRaster of finite, non-negative likelihoods. Missing
+#'   cells stay missing in the posterior. With several
 #'   layers, prior and likelihood must have the same number of layers, or one
 #'   of them a single layer that applies to every layer of the other.
 #' @param normalize Logical; if TRUE ensure output sums to 1 (default TRUE),
@@ -56,25 +57,17 @@ update_pmf <- function(prior, likelihood, normalize = TRUE,
       .stop("prior and likelihood must have the same number of layers, ",
            "or one of them a single layer")
     }
+    bounds <- terra::global(likelihood, "range", na.rm = TRUE)
+    if (any(bounds$min < 0 | bounds$max == Inf, na.rm = TRUE)) {
+      .stop("likelihood values must be finite and non-negative")
+    }
   }
 
-  # Calculate unnormalized posterior
   posterior <- prior * likelihood
+  if (!normalize) return(posterior)
 
-  # Get total before normalization (needed for density)
-  total <- terra::global(posterior, "sum", na.rm = TRUE)[[1]]
-
-  # Normalize if requested
-  if (normalize) {
-    posterior <- transform_pmf(posterior, snap = TRUE)
-  }
-
-  # Convert to density if requested; an unnormalized posterior already is one
-  if (density && normalize) {
-    posterior <- posterior * total
-  }
-
-  return(posterior)
+  result <- transform_pmf(posterior, return_total = TRUE, snap = TRUE)
+  if (density) result$pmf * result$total else result$pmf
 }
 
 #' Convenience wrapper for Bayesian spatial updating

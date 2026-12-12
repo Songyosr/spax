@@ -24,6 +24,7 @@ test_that("sample_pmf validates its inputs", {
   expect_error(sample_pmf(pmf, n = 10, method = "invalid"), "Unknown method string")
   expect_error(sample_pmf(toy_rast(0, 5, 5), n = 10), "Sum of all values")
   expect_error(sample_pmf(toy_rast(NA_real_, 5, 5), n = 10), "only NA values")
+  expect_error(sample_pmf(toy_rast(c(-1, 2), 1, 2), n = 0), "values in x must be >= 0")
   for (n in list(-1, 2.5, NA_real_, Inf, c(1, 2), TRUE)) {
     expect_error(sample_pmf(pmf, n = n), "n must be a non-negative integer")
   }
