@@ -61,13 +61,8 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
                        method = "poisson", iterations = 1,
                        evolve_prop = 1, seed = NULL, replace_0 = TRUE,
                        snap = FALSE, ...) {
-  # Input validation [unchanged]
   if (!snap) {
     .chck_sample_pmf(x, n, size, prob, method, iterations, evolve_prop, snap)
-  }
-
-  # PMF checking and size determination [unchanged]
-  if (!snap) {
     pmf_result <- .chck_n_convert_pmf(x)
     x <- pmf_result$pmf
     if (is.null(size) && is.null(n) && !is.null(pmf_result$total)) {
@@ -200,20 +195,11 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
 #' @return List with PMF raster and total population
 #' @noRd
 .chck_n_convert_pmf <- function(x) {
-  # Check if input is PMF
-  sum_check <- terra::global(x, "sum", na.rm = TRUE)$sum
-
-  if (!is.finite(sum_check) || abs(sum_check - 1) > 1e-10) {
-    # Not a PMF, need to convert
-    pmf_result <- transform_pmf(x, return_total = TRUE)
-    return(pmf_result) # Returns list with $pmf and $total
-  } else {
-    # Already a PMF, return as is with NULL total
-    return(list(
-      pmf = x,
-      total = NULL
-    ))
+  total <- .pmf_totals(x)
+  if (abs(total - 1) <= 1e-10) {
+    return(list(pmf = x, total = NULL))
   }
+  list(pmf = x / total, total = total)
 }
 
 

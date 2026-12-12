@@ -19,7 +19,7 @@ transform_demand(
 
 \item{value_col}{Character; name of column containing case counts}
 
-\item{pmf}{Optional SpatRaster PMF surface for weighting}
+\item{pmf}{Optional single-layer SpatRaster of non-negative weights summing to 1}
 
 \item{template}{Optional SpatRaster template (used if PMF not provided)}
 

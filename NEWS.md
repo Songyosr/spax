@@ -1,5 +1,12 @@
 # spax (development version)
 
+* `calc_normalize(method = "reference")` preserves matrix dimensions and
+  names when a non-positive reference gives all missing values.
+* `gather_weighted()` now returns one row when a single aggregation unit
+  has several value layers, in both the data frame and matrix formats.
+* `update_pmf()` rejects negative and infinite likelihoods. `transform_pmf()`
+  checks that every layer has a finite total. `sample_pmf()` and
+  `transform_demand()` reject negative weights even when they sum to one.
 * The 2SFCA family now gives the same score with a travel matrix or raster
   after a travel-time cutoff. An origin with no route scores `NA`, and an
   origin whose finite trips all have zero decay weight scores zero. With

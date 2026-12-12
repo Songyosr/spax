@@ -52,6 +52,8 @@ test_that("transform_pmf rejects inputs that cannot form a PMF", {
   expect_error(transform_pmf(toy_rast(c(-1, 10, 20, 30), 2, 2)),
                "values in x must be >= 0")
   expect_error(transform_pmf(toy_rast(-1, 2, 2)), "values in x must be >= 0")
+  expect_error(transform_pmf(toy_rast(c(1, 3, 1, Inf), 2, 1, nlyr = 2)), "finite")
+  expect_error(transform_pmf(toy_rast(1e308, 2, 2), snap = TRUE), "finite")
   expect_error(transform_pmf(toy_rast(NA_real_, 2, 2)), "contains only NA values")
   expect_error(transform_pmf(toy_rast(0, 2, 2)), "Sum of all values in 'x'")
   # snap skips validation, but a zero total is still refused
@@ -195,6 +197,10 @@ test_that("update_pmf multiplies the prior by the likelihood", {
   expect_error(update_pmf(prior * 2, likelihood), "PMF must sum to 1")
   expect_error(update_pmf(toy_rast(c(-0.2, 0.4, 0.4, 0.4), 2, 2), likelihood),
                "PMF cannot contain negative values")
+  negative <- toy_rast(c(-1, 1, 1, 1), 2, 2)
+  expect_error(update_pmf(prior, c(likelihood, negative)), "likelihood.*non-negative")
+  expect_error(update_pmf(prior, toy_rast(c(1, Inf, 1, 1), 2, 2), normalize = FALSE),
+               "likelihood.*finite")
 })
 
 test_that("rasterize_demand updates a prior with observed counts", {
@@ -283,6 +289,9 @@ test_that("transform_demand validates counts, PMF and template", {
   expect_error(transform_demand(areas, "cases", pmf = 1), "PMF must be a SpatRaster")
   expect_error(transform_demand(areas, "cases", pmf = f$template),
                "PMF values must sum to 1")
+  signed <- terra::setValues(f$template, c(-0.5, 1, 0.5, rep(0, 13)))
+  expect_error(transform_demand(areas, "cases", pmf = signed), "negative")
+  expect_error(transform_demand(areas, "cases", pmf = c(pmf, pmf)), "single layer")
   expect_error(transform_demand(areas, "cases", template = 1),
                "Template must be a SpatRaster")
   expect_error(transform_demand(areas, "cases"), "Either PMF or template")

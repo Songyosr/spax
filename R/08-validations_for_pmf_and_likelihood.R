@@ -103,20 +103,20 @@
 #' Validate PMF properties
 #' @param x SpatRaster to check PMF properties
 #' @param tolerance Numeric tolerance for sum to 1 check
+#' @param name Label for the sum check
 #' @return Invisible TRUE if valid, error otherwise
 #' @noRd
-.chck_pmf_validity <- function(x, tolerance = 1e-10) {
-  # Check for negative values (in any layer)
-  min_val <- terra::global(x, "min", na.rm = TRUE)$min
-  if (any(min_val < 0, na.rm = TRUE)) {
+.chck_pmf_validity <- function(x, tolerance = 1e-10, name = "PMF") {
+  stats <- terra::global(x, c("min", "sum"), na.rm = TRUE)
+  if (any(stats$min < 0, na.rm = TRUE)) {
     .stop("PMF cannot contain negative values")
   }
 
   # Check that every layer sums to 1
-  sum_val <- terra::global(x, "sum", na.rm = TRUE)$sum
+  sum_val <- stats$sum
   bad <- which(!is.finite(sum_val) | abs(sum_val - 1) > tolerance)
   if (length(bad)) {
-    .stop(sprintf("PMF must sum to 1 (current sum: %f)", sum_val[bad[1]]))
+    .stop(sprintf("%s must sum to 1 (current sum: %f)", name, sum_val[bad[1]]))
   }
 
   invisible(TRUE)

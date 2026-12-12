@@ -37,11 +37,10 @@
     if (!inherits(pmf, "SpatRaster")) {
       .stop("PMF must be a SpatRaster object")
     }
-    # Check PMF sums to 1
-    sum_check <- global(pmf, "sum", na.rm = TRUE)$sum
-    if (abs(sum_check - 1) > 1e-10) {
-      .stop("PMF values must sum to 1")
+    if (terra::nlyr(pmf) != 1L) {
+      .stop("PMF must have a single layer")
     }
+    .chck_pmf_validity(pmf, name = "PMF values")
   }
 
   # Template validation if provided
@@ -113,7 +112,7 @@
 #'
 #' @param x SpatVector containing case counts
 #' @param value_col Character; name of column containing case counts
-#' @param pmf Optional SpatRaster PMF surface for weighting
+#' @param pmf Optional single-layer SpatRaster of non-negative weights summing to 1
 #' @param template Optional SpatRaster template (used if PMF not provided)
 #' @param density Logical; if TRUE returns density surface, if FALSE returns PMF
 #' @param full_output Logical; if TRUE returns list with additional information

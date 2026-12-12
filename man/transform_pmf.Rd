@@ -14,7 +14,9 @@ transform_pmf(
 }
 \arguments{
 \item{x}{A \code{SpatRaster} containing values to normalize, or a \code{SpatVector}
-whose attribute values will be rasterized.}
+whose attribute values will be rasterized. Each layer must have finite,
+non-negative weights with a positive, finite total. Missing cells are
+excluded from the total and stay missing.}
 
 \item{value_col}{Character name of the attribute column to use when \code{x} is a
 \code{SpatVector}. Ignored for raster inputs.}
