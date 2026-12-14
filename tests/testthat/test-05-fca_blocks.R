@@ -122,16 +122,17 @@ test_that(".fca_blocks matches the base-R algebra for J = 1 and J = 3", {
     f <- fca_block_fixture(J)
     W <- exp(-f$dist^2 / (2 * 2.5^2))
     for (norm in c("identity", "standard", "semi")) {
-      for (max_values in list(NULL, 1, 20)) {
+      expected <- fca_oracle(f$D, W, W, f$S, norm)
+      # Whole grid, single rows, then two rows and a final partial block.
+      for (max_values in list(NULL, 1, 2 * terra::ncol(f$demand) * (1 + J))) {
         withr::local_options(spax.fca_block_values = max_values)
         got <- .fca_blocks(
           rasters = list(demand = f$demand, distance = f$distance),
           kernels = list(demand = gauss_block(2.5), access = gauss_block(2.5)),
           supply = f$S, normalize = norm
         )
-        expect_equal(got, fca_oracle(f$D, W, W, f$S, norm), tolerance = 1e-12,
-                     info = paste(J, norm, max_values))
-        expect_identical(is.na(got), is.na(fca_oracle(f$D, W, W, f$S, norm)))
+        expect_equal(got, expected, tolerance = 1e-12, info = paste(J, norm, max_values))
+        expect_identical(is.na(got), is.na(expected))
       }
     }
   }
@@ -417,7 +418,9 @@ test_that("each wrapper gives the oracle surface for every block size", {
   S2 <- unname(td$supply_matrix)
   S1 <- matrix(c(10, 15), ncol = 1)
 
-  for (block_values in list(NULL, 1, 6)) {
+  # With three columns and at least three layers, budgets 1 and 6 both
+  # read one row. Exercise the whole-grid and streamed paths once each.
+  for (block_values in list(NULL, 1)) {
     withr::local_options(list(spax.fca_block_values = block_values))
     info <- paste("block values", format(block_values))
     expect_fca_oracle(spax_2sfca(demand, td$supply_matrix, distance, 3), demand,
@@ -482,7 +485,7 @@ test_that("variable catchments, plain functions and declared kernels give the or
   W <- function(params) decay_matrix(distance, params)
   gauss1 <- list(method = "gaussian", sigma = sigma1)
 
-  for (block_values in list(NULL, 1, 6)) {
+  for (block_values in list(NULL, 1)) {
     withr::local_options(list(spax.fca_block_values = block_values))
     info <- format(block_values)
     # One sigma layer, or one per facility, with a built-in method.

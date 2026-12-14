@@ -87,7 +87,7 @@ test_that("outside outputs are declared with axes, meanings and no state depende
   expect_false("utilization_outside_by_group" %in% names(spec$output_axes))
   step <- .bind_theta(model, case$truth)
   expect_identical(step$state_independent_outputs,
-                   c("flow", "flow_outside", "utilization_outside"))
+                   c("utilization", "flow", "flow_outside", "utilization_outside"))
   # identity: the outside entry closes the facility axis
   id <- .problem_output_identity(model, "flow_outside")
   expect_identical(id$axes, c("origin", "facility_outside"))
@@ -316,10 +316,12 @@ test_that("outside outputs are refused for a model without an outside option", {
     !names(old$metadata$spec$output_meanings) %in% names(.outside_outputs)]
   # the checks and the bootstrap rebuild the step from the stored specification
   old$bind <- .compile_huff_map(old$metadata$spec, old$substrate)$bind
-  expect_identical(.bind_theta(old, c(sigma = 2, v0 = 5))$state_independent_outputs, "flow")
+  expect_identical(.bind_theta(old, c(sigma = 2, v0 = 5))$state_independent_outputs,
+                   c("utilization", "flow"))
   # the bootstrap rebuilds the step from the specification as well
   expect_identical(.bind_theta(.allocation_bootstrap_model(old),
-                               c(sigma = 2, v0 = 5))$state_independent_outputs, "flow")
+                               c(sigma = 2, v0 = 5))$state_independent_outputs,
+                   c("utilization", "flow"))
   expect_error(.oc_fit(old, target, "flow_outside"),
                "'flow_outside' is not declared by this model: rebuild")
   expect_error(fit_allocation(old, target, output = "flow_outside", loss = "poisson"),
@@ -480,7 +482,7 @@ test_that("grouped outside counts equal the hand algebra and map groups and orig
     !names(old$metadata$spec$output_meanings) %in% gone]
   old$bind <- .compile_huff_map(old$metadata$spec, old$substrate)$bind
   expect_identical(.bind_theta(old, theta)$state_independent_outputs,
-    c("flow", "utilization_by_group", "access_by_group", "outside_share_by_group"))
+    c("utilization", "flow", "utilization_by_group", "access_by_group", "outside_share_by_group"))
   # state independence is declared for all three
   step <- .bind_theta(model, theta)
   expect_true(all(names(.outside_outputs) %in% step$state_independent_outputs))

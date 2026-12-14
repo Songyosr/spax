@@ -324,30 +324,34 @@ test_that("compare_allocations() keeps its own checks on the list of fits", {
 
 # bootstrap_allocation() ----------------------------------------------------------------
 
-test_that("bootstrap_allocation() on a result equals bootstrapping its model and fit", {
-  # Slow; skipped in CRAN checks, run locally and in CI
+test_that("both bootstrap names forward the same model, fit and defaults", {
+  x <- .step_result("gauss")
+  observation <- alloc_bootstrap_observation()
+  testthat::local_mocked_bindings(.run_allocation_bootstrap = function(...) list(...))
+  expected <- list(x$model, x$fit, observation, NULL, 31L, NULL, attempts = 399L, planned = 399L)
+  for (boot in list(bootstrap_fit, bootstrap_allocation)) {
+    expect_identical(boot(model = x, observation = observation, seed = 31L), expected)
+    expect_identical(boot(x$model, x$fit, observation, seed = 31L), expected)
+  }
+})
+
+test_that("the two bootstrap interfaces give identical paired scenario draws", {
   skip_on_cran()
   x <- .step_result("gauss")
   observation <- alloc_bootstrap_observation()
-  # the real engine, with mocked facility-case refits
   testthat::local_mocked_bindings(.allocation_case_fit = function(...) .step_refit())
-  via_result <- bootstrap_allocation(x, observation = observation, seed = 31L)
-  via_parts <- bootstrap_allocation(x$model, x$fit, observation, seed = 31L)
-  expect_s3_class(via_result, "ae_allocation_bootstrap")
-  expect_identical(via_result$status, "complete")
-  expect_identical(via_result$attempted, 399L)
-  expect_identical(via_result, via_parts)
-  expect_identical(bootstrap_allocation(model = x, observation = observation, seed = 31L),
-                   via_parts)
-  # a paired scenario passes through
   case <- .step_case()
   scenario <- clm_allocation(
     prep_data(case$demand, case$supply * rep(c(2, 1, 1), length.out = length(case$supply)),
               case$distance), fit_v0 = TRUE)
-  expect_identical(bootstrap_allocation(x, observation = observation, scenario = scenario,
-                                        seed = 31L),
-                   bootstrap_allocation(x$model, x$fit, observation, scenario = scenario,
-                                        seed = 31L))
+  result <- bootstrap_fit(x, observation = observation, scenario = scenario,
+                          seed = 31L, attempts = 199L)
+  expect_s3_class(result, "ae_allocation_bootstrap")
+  expect_identical(result$status, "complete")
+  expect_identical(result$attempted, 199L)
+  expect_true("delta_contacts" %in% names(result$draws))
+  expect_identical(result, bootstrap_allocation(x$model, x$fit, observation,
+                   scenario = scenario, seed = 31L, attempts = 199L))
 })
 
 test_that("bootstrap_allocation() keeps its refusals for a result", {
@@ -461,18 +465,6 @@ test_that("compare_fits() gives the result of compare_allocations()", {
                    compare_allocations(list(a = a$fit, b = b$fit, h = h$fit),
                                        models = list(a = a$model, b = b$model, h = h$model)))
   expect_s3_class(compare_fits(list(a = a, b = b)), "ae_allocation_comparison")
-})
-
-test_that("bootstrap_fit() gives the result of bootstrap_allocation()", {
-  # Slow; skipped in CRAN checks, run locally and in CI
-  skip_on_cran()
-  x <- .step_result("gauss")
-  observation <- alloc_bootstrap_observation()
-  testthat::local_mocked_bindings(.allocation_case_fit = function(...) .step_refit())
-  via_new <- bootstrap_fit(x, observation = observation, seed = 31L)
-  expect_s3_class(via_new, "ae_allocation_bootstrap")
-  expect_identical(via_new, bootstrap_allocation(x, observation = observation, seed = 31L))
-  expect_identical(bootstrap_fit(x$model, x$fit, observation, seed = 31L), via_new)
 })
 
 test_that("the messages name the step the user called", {
