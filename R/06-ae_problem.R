@@ -701,6 +701,15 @@
   distance
 }
 
+# Both static maps ignore the state. Materialize the shared zero matrix only
+# for callers that explicitly request the state derivatives.
+.huff_state_jacobian <- function(state) {
+  n <- length(state$target)
+  zero <- matrix(0, n, n)
+  list(jac_state = zero, jac_utilization = zero,
+       utilization = state$utilization, target = state$target)
+}
+
 # Grouped static CLM (SPAX-057): one kernel per group (its own family, sigma and
 # travel), pooled outputs as the ungrouped ones on the total demand, per-group
 # outputs on request. Everything that does not depend on theta is prepared here,
@@ -710,7 +719,6 @@
   S <- as.vector(substrate$S[, 1])
   n <- length(S)
   n_theta <- length(spec$theta$names)
-  zero_state <- matrix(0, n, n)
   groups <- spec$groups
   G <- length(groups)
   D_groups <- substrate$D_groups
@@ -775,7 +783,7 @@
   # specification declares: a model saved before the outside outputs (SPAX-059) has
   # a specification without them, and a step rebuilt from it (the checks and the
   # bootstrap do) must not name an output it does not declare.
-  independent <- intersect(c("flow", per_group, names(.outside_outputs)),
+  independent <- intersect(c("utilization", "flow", per_group, names(.outside_outputs)),
                            names(spec$output_axes))
   bind <- function(theta, keep = NULL) {
     theta <- .coerce_problem_theta(theta, spec$theta)
@@ -857,14 +865,8 @@
       },
       state_independent_outputs = independent,
       clm_prediction = NULL,
-      jac_state = function(x) {
-        list(
-          jac_state = zero_state,
-          jac_utilization = zero_state,
-          utilization = state$utilization,
-          target = state$target
-        )
-      },
+      state_independent_map = TRUE,
+      jac_state = function(x) .huff_state_jacobian(state),
       jac_param = function(x) matrix(0, n, n_theta),
       theta = theta,
       plan = plan
@@ -882,7 +884,6 @@
   S <- as.vector(substrate$S[, 1])
   n <- length(S)
   n_theta <- length(spec$theta$names)
-  zero_state <- matrix(0, n, n)
   # A declared kernel is rebuilt from its stored code once per model, outside
   # the bind closure that runs inside the optimizer.
   kernel <- spec[["kernel", exact = TRUE]]
@@ -897,7 +898,7 @@
   # The outputs the step promises not to depend on the state are those the
   # specification declares (a specification saved before the outside outputs of
   # SPAX-059 does not declare them, and a step rebuilt from it must not name them).
-  independent <- intersect(c("flow", "flow_outside", "utilization_outside"),
+  independent <- intersect(c("utilization", "flow", "flow_outside", "utilization_outside"),
                            names(spec$output_axes))
   bind <- function(theta, keep = NULL) {
     theta <- .coerce_problem_theta(theta, spec$theta)
@@ -953,14 +954,8 @@
       clm_prediction = if (has_snapshot) list(
         spec = .clm_prediction_spec(spec), theta = theta
       ) else NULL,
-      jac_state = function(x) {
-        list(
-          jac_state = zero_state,
-          jac_utilization = zero_state,
-          utilization = state$utilization,
-          target = state$target
-        )
-      },
+      state_independent_map = TRUE,
+      jac_state = function(x) .huff_state_jacobian(state),
       jac_param = function(x) matrix(0, n, n_theta),
       theta = theta,
       plan = plan
@@ -983,6 +978,8 @@
 #' partial derivative with respect to state is zero for every valid state and
 #' theta. Only these outputs bypass implicit state differentiation; the promise
 #' is the provider's responsibility and is never inferred from a model name.
+#' Separately, `state_independent_map = TRUE` promises the map is constant in
+#' the state, so its Jacobian has spectral radius zero at every theta.
 #' @noRd
 #' @md
 .bind_theta <- function(problem, theta, keep = NULL) {
@@ -1108,7 +1105,7 @@
       .group_markers(problem$metadata$spec), list(NULL))
   }
   if (isTRUE(diagnostics) && is.function(step$jac_state)) {
-    rho <- tryCatch({
+    rho <- if (isTRUE(step[["state_independent_map", exact = TRUE]])) 0 else tryCatch({
       jac <- step$jac_state(fit$x_star)
       if (is.list(jac)) {
         jac <- jac$jac_state
@@ -1789,9 +1786,10 @@
   if (!given) step <- .bind_theta(problem, theta)
   if (output %in% step[["state_independent_outputs", exact = TRUE]]) {
     # The provider explicitly promises no dependence on the solved state.
-    # Avoid constructing an output-by-state matrix of structural zeros.
+    # Use the step just inspected, even when this call had to bind it.
+    # Only a step supplied by the solve permits lazy finite differences.
     return(.problem_output_jac_param(problem, theta, x, output, fd_eps,
-                                     step = if (given) step,
+                                     step = step,
                                      lazy_f0 = given, keep = keep))
   }
   jac_state_result <- if (is.function(step$jac_state)) step$jac_state(x) else NULL

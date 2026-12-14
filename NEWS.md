@@ -1,5 +1,8 @@
 # spax (development version)
 
+* Static CLM and Huff models use less memory by building the zero state
+  Jacobian only on request. Gradient-based fits to facility totals now
+  skip the implicit state calculation, including for grouped demand.
 * CLM and Huff models now allocate demand correctly when finite choice
   weights are so large that their sum overflows or so small that its
   reciprocal overflows. This also applies to grouped models and fitting.

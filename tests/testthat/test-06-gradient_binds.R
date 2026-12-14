@@ -43,10 +43,14 @@ test_that("a deterministic gradient makes two binds per parameter", {
   }
 })
 
-test_that("without reuse the gradient keeps today's binds", {
+test_that("without reuse a gradient binds once per solve and sensitivity", {
   f <- alloc_small_case()
-  cap <- .capture_closures(f$model, f$observed, f, "utilization", reuse = FALSE)
-  expect_gt(.gradient_binds(cap)$binds, 4L)
+  # One fresh solve, one sensitivity step, f(theta) and four perturbations.
+  for (output in c("utilization", "flow")) {
+    observed <- if (output == "flow") f$flow else f$observed
+    cap <- .capture_closures(f$model, observed, f, output, reuse = FALSE)
+    expect_identical(.gradient_binds(cap)$binds, 7L)
+  }
 })
 
 test_that("a custom provider without a declared determinism keeps its binds", {

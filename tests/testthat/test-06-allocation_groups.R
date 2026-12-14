@@ -747,7 +747,7 @@ test_that("grouped spec, problem and contract names and order", {
   # the problem passes the output declarations
   step <- .bind_theta(gm, c(sigma.a = 2, sigma.b = 3, v0 = 1))
   expect_identical(step$state_independent_outputs,
-    c("flow", "utilization_by_group", "access_by_group", "outside_share_by_group",
+    c("utilization", "flow", "utilization_by_group", "access_by_group", "outside_share_by_group",
       "flow_outside", "utilization_outside", "utilization_outside_by_group"))
   expect_null(step$clm_prediction)
   # the default outputs do not carry the per-group matrices

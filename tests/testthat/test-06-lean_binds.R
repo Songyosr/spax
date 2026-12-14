@@ -48,6 +48,33 @@ test_that("a lean bind gives identical vectors and counts to the full bind", {
   }
 })
 
+test_that("static totals have the same derivatives without a state Jacobian", {
+  for (case in .lean_models()) {
+    model <- case$model
+    theta <- case$theta
+    step <- .bind_theta(model, theta, keep = character())
+    state <- step$map(NULL)
+    # Force the general implicit calculation as an independent check.
+    implicit <- step
+    implicit$state_independent_outputs <- NULL
+    sensitivity <- function(s) {
+      .problem_output_sensitivity(model, theta, state, step = s, keep = character())
+    }
+    expected <- sensitivity(implicit)
+    step$jac_state <- step$jac_param <- function(...) stop("unexpected state derivative")
+    expect_identical(sensitivity(step), expected)
+  }
+})
+
+test_that("static convergence diagnostics need no square matrix", {
+  local_mocked_bindings(.huff_state_jacobian = function(...) stop("unexpected Jacobian"))
+  for (case in .lean_models()) {
+    solved <- .solve_problem(case$model, case$theta)
+    expect_identical(solved$spectral_radius, 0)
+    expect_true(solved$contraction)
+  }
+})
+
 test_that("full and lean CLM include outside weights at both numeric extremes", {
   supply <- c(f1 = 2, f2 = 2, f3 = 1)
   near <- matrix(c(0, 0, Inf), 1, dimnames = list("o", names(supply)))
