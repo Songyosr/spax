@@ -710,6 +710,17 @@
        utilization = state$utilization, target = state$target)
 }
 
+# The map is constant in the state, but its target (kappa * S)^beta
+# changes with a free beta. Zero supply stays zero for every positive beta.
+.huff_param_jacobian <- function(target, scaled_supply, parameters) {
+  jac <- matrix(0, length(target), length(parameters))
+  if ("beta" %in% parameters) {
+    positive <- target > 0
+    jac[positive, match("beta", parameters)] <- target[positive] * log(scaled_supply[positive])
+  }
+  jac
+}
+
 # Grouped static CLM (SPAX-057): one kernel per group (its own family, sigma and
 # travel), pooled outputs as the ungrouped ones on the total demand, per-group
 # outputs on request. Everything that does not depend on theta is prepared here,
@@ -717,8 +728,6 @@
 # plan per distinct matrix, the rebuilt kernel functions.
 .compile_huff_group_map <- function(spec, substrate) {
   S <- as.vector(substrate$S[, 1])
-  n <- length(S)
-  n_theta <- length(spec$theta$names)
   groups <- spec$groups
   G <- length(groups)
   D_groups <- substrate$D_groups
@@ -867,7 +876,7 @@
       clm_prediction = NULL,
       state_independent_map = TRUE,
       jac_state = function(x) .huff_state_jacobian(state),
-      jac_param = function(x) matrix(0, n, n_theta),
+      jac_param = function(x) .huff_param_jacobian(state$target, plan$kappa_supply, names(theta)),
       theta = theta,
       plan = plan
     )
@@ -882,8 +891,6 @@
     return(.compile_huff_group_map(spec, substrate))
   }
   S <- as.vector(substrate$S[, 1])
-  n <- length(S)
-  n_theta <- length(spec$theta$names)
   # A declared kernel is rebuilt from its stored code once per model, outside
   # the bind closure that runs inside the optimizer.
   kernel <- spec[["kernel", exact = TRUE]]
@@ -956,7 +963,7 @@
       ) else NULL,
       state_independent_map = TRUE,
       jac_state = function(x) .huff_state_jacobian(state),
-      jac_param = function(x) matrix(0, n, n_theta),
+      jac_param = function(x) .huff_param_jacobian(state$target, plan$kappa_supply, names(theta)),
       theta = theta,
       plan = plan
     )

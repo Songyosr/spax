@@ -16,6 +16,23 @@ test_that("CLM conserves demand when the sum or its reciprocal overflows", {
   expect_equal(fitted(spax(single, model)), c(f = 10))
 })
 
+test_that("the static map differentiates attractiveness only for a free beta", {
+  supply <- c(a = 0, b = 1, c = 4)
+  travel <- matrix(1, 1, 3, dimnames = list("o", names(supply)))
+  single <- prepare_allocation(c(o = 10), supply, travel)
+  grouped <- prepare_allocation(list(a = c(o = 6), b = c(o = 4)), supply, travel)
+  for (inputs in list(single, grouped)) {
+    model <- clm_allocation(inputs, kappa = 0.5, fit_beta = TRUE, fit_v0 = TRUE)
+    theta <- c(sigma = 2, v0 = 1, beta = 1.5)
+    target <- function(t) .bind_theta(model, t)$map(NULL)
+    jac <- .bind_theta(model, theta)$jac_param(NULL)
+    expect_equal(jac, unname(fd_jacobian(target, theta)), tolerance = 1e-7)
+    expect_identical(jac[1, 3], 0)
+  }
+  fixed <- clm_allocation(grouped, fit_beta = TRUE, fixed = c(beta = 1.5))
+  expect_identical(.bind_theta(fixed, c(sigma = 2))$jac_param(NULL), matrix(0, 3, 1))
+})
+
 test_that("static CLM reaches its constant-map equilibrium in one pass", {
   f <- alloc_huff_case()
   p <- clm_allocation(f$inputs, kappa = 1 / 3)
