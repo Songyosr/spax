@@ -245,7 +245,7 @@ calc_decay <- function(distance, method = "gaussian", sigma = NULL, snap = FALSE
 
   # Check method is either a character or function
   if (!is.function(method)) {
-    if (!method %in% c("gaussian", "exponential", "power", "inverse", "binary")) {
+    if (!.is_method_name(method, c("gaussian", "exponential", "power", "inverse", "binary"))) {
       .stop("Invalid method specified")
     }
 
@@ -260,9 +260,9 @@ calc_decay <- function(distance, method = "gaussian", sigma = NULL, snap = FALSE
         if (!terra::nlyr(sigma) %in% c(1L, terra::nlyr(distance))) {
           .stop("`sigma` raster must have 1 layer or one layer per `distance` layer")
         }
-        smin <- min(terra::global(sigma, "min", na.rm = TRUE)[[1]])
-        if (is.finite(smin) && smin <= 0) {
-          .stop("`sigma` must be positive")
+        bounds <- terra::global(sigma, "range", na.rm = TRUE)
+        if (any(bounds$min <= 0 | bounds$max == Inf, na.rm = TRUE)) {
+          .stop("`sigma` must be positive and finite where supplied")
         }
       } else {
         .chck_is_numeric(sigma, "sigma")
@@ -282,6 +282,13 @@ calc_decay <- function(distance, method = "gaussian", sigma = NULL, snap = FALSE
 #' @return Numeric vector of weights
 #' @noRd
 .help_decay_gaussian <- function(distance, sigma = 11.64884, ...) {
+  # Square the ratio if either square could overflow within 40 sigma
+  # (beyond that the weight rounds to zero), or sigma squared underflows.
+  limits <- if (inherits(sigma, "SpatRaster")) terra::minmax(sigma, compute = TRUE) else sigma
+  if (any(limits < sqrt(.Machine$double.xmin) |
+          limits > sqrt(.Machine$double.xmax) / 40, na.rm = TRUE)) {
+    return(exp(-0.5 * (distance / sigma)^2))
+  }
   return(exp(-(distance^2) / (2 * sigma^2)))
 }
 

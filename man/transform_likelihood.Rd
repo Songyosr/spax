@@ -30,9 +30,12 @@ copied to every cell it covers.}
 \item \code{"custom"}: Compare to provided \code{ref_value}
 }}
 
-\item{ref_value}{Numeric; custom reference value if \code{method = "custom"}}
+\item{ref_value}{A custom reference for \code{method = "custom"}, either one
+number or one per layer. All references, including computed means and
+sums, must be positive and finite.}
 
-\item{standardize}{Logical; if TRUE return z-scores instead of ratios}
+\item{standardize}{Logical. If TRUE return z-scores instead of ratios.
+Each layer needs a positive, finite standard deviation.}
 
 \item{snap}{Logical; if TRUE skip validation}
 }

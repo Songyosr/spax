@@ -26,14 +26,17 @@ sample_pmf(
 }}
 
 \item{n}{Integer or NULL. Fixed number of samples for deterministic sampling.
+Sample counts per iteration must fit in a non-negative R integer.
 If specified, overrides probabilistic sampling parameters.}
 
-\item{size}{Integer or NULL. Population size parameter for probability distributions.
+\item{size}{Positive finite population size or NULL. For binomial sampling
+this must be a whole number.
 If NULL and input is density (not PMF), the rounded total of the data
 is used.}
 
 \item{prob}{Numeric between 0 and 1. Probability parameter for sampling methods
-(e.g., disease prevalence, detection probability).}
+(e.g., disease prevalence, detection probability). Negative binomial
+sampling requires a strictly positive probability.}
 
 \item{method}{Character string or function specifying sampling method:
 \itemize{

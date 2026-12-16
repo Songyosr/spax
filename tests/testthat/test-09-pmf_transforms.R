@@ -74,8 +74,18 @@ test_that("transform_likelihood scales a raster by a reference value", {
 
   expect_error(transform_likelihood(v), "either SpatRaster or SpatVector")
   expect_error(transform_likelihood(x, method = "median"), "Invalid method")
+  expect_error(transform_likelihood(x, method = factor("sum")), "Invalid method")
   expect_error(transform_likelihood(x, method = "custom"),
                "ref_value must be provided")
+  expect_equal(unname(terra::values(transform_likelihood(c(x, x), method = "custom",
+                                                        ref_value = c(2, 4)))), cbind(v / 2, v / 4))
+  for (ref in list(0, Inf, NA_real_, c(1, 2))) {
+    expect_error(likelihood(method = "custom", ref_value = ref), "likelihood reference")
+  }
+  expect_error(transform_likelihood(c(x, x), method = "custom", ref_value = matrix(1:2)),
+               "likelihood reference")
+  expect_error(transform_likelihood(c(x, x * 0)), "likelihood reference")
+  expect_error(transform_likelihood(x * 0 + 1, standardize = TRUE), "standard deviation")
   expect_error(transform_likelihood(x, template = v), "Template must be a SpatRaster")
   expect_error(transform_likelihood(x, template = toy_rast(1, 3, 3)),
                "same resolution")

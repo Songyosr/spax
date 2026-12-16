@@ -75,11 +75,28 @@ test_that("calc_normalize normalizes each raster cell across layers", {
                                                      ref_value = 0)))))
 })
 
+test_that("overflowing cells retain shares without changing other cells", {
+  W <- rbind(c(1e308, 1e308), c(1e-310, 0), c(0, 0), c(NA, 2))
+  r <- toy_rast(W, 2, 2, nlyr = 2)
+  expected <- rbind(c(0.5, 0.5), c(1, 0), c(0, 0), c(NA, 1))
+  expect_equal(calc_normalize(W[1, ], a0 = 1e308), c(1/3, 1/3))
+  expect_equal(calc_normalize(.Machine$integer.max, a0 = 1L), 1 - 2^-31, tolerance = 0)
+  expect_equal(unname(terra::values(calc_choice(r))), expected)
+  expect_equal(.fca_choice_block(W), expected)
+  expect_equal(.fca_normalize_kernel(W, "standard"), expected)
+  expected[2, ] <- W[2, ]
+  expect_equal(unname(terra::values(calc_normalize(r, "semi"))), expected)
+  expect_equal(.fca_normalize_kernel(W, "semi"), expected)
+  expect_error(calc_choice(r, c(2, 1)), "finite after applying attractiveness")
+  expect_error(.fca_choice_block(W, c(1e308, 1), alpha = 2), "must be finite")
+})
+
 test_that("calc_normalize validates its inputs unless snapped", {
   x <- c(0.5, 1.0, 1.5, 2.0)
 
   expect_error(calc_normalize(numeric(0)), "Input weights cannot be empty")
   expect_error(calc_normalize(x, "invalid_method"), "Invalid normalization method")
+  expect_error(calc_normalize(x, factor("standard")), "Invalid normalization method")
   expect_error(calc_normalize("not_numeric", "standard"))
   expect_error(calc_normalize(x, "reference", ref_value = "a"),
                "ref_value must be numeric")
@@ -88,6 +105,10 @@ test_that("calc_normalize validates its inputs unless snapped", {
   expect_error(calc_normalize(x, "reference", ref_value = NA_real_),
                "ref_value must not be missing")
   expect_error(calc_normalize(x, a0 = -1), "a0 must be >= 0")
+  expect_error(calc_normalize(x, a0 = Inf), "a0 must be finite")
+  expect_error(calc_normalize(x, "reference", ref_value = Inf), "ref_value must be finite")
+  expect_error(calc_normalize(c(1, Inf)), "weights must be finite")
+  expect_error(calc_normalize(c(TRUE, FALSE)), "weights must be numeric")
   expect_error(calc_normalize(x, a0 = "a"), "a0 must be numeric")
   expect_error(calc_normalize(x, a0 = c(1, 2)), "a0 must have length 1")
 

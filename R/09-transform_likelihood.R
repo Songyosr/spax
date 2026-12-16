@@ -1,18 +1,18 @@
 #' Core computation for likelihood transformation
 #' @noRd
-.help_transform_likelihood_core <- function(x, method = "mean", ref_value = NULL) {
-  if (method == "custom" && !is.null(ref_value)) {
-    return(x / ref_value)
-  }
-
-  # Calculate reference value
+.help_transform_likelihood_core <- function(x, method, ref_value, snap) {
   ref <- switch(method,
-                "mean" = terra::global(x, "mean", na.rm = TRUE)[[1]],
-                "sum" = terra::global(x, "sum", na.rm = TRUE)[[1]],
-                .stop("Invalid method specified")
+    mean = terra::global(x, "mean", na.rm = TRUE)[[1]],
+    sum = terra::global(x, "sum", na.rm = TRUE)[[1]],
+    custom = ref_value,
+    .stop("Invalid method specified")
   )
-
-  return(x / ref)
+  if (!snap && (!is.numeric(ref) || !is.null(dim(ref)) ||
+                !length(ref) %in% c(1L, terra::nlyr(x)) ||
+                .any_nonfinite(ref) || any(ref <= 0))) {
+    .stop("The likelihood reference must be positive and finite, with one value or one per layer")
+  }
+  x / ref
 }
 
 #' Transform Input to Likelihood Surface
@@ -36,8 +36,11 @@
 #'   - `"mean"`: Compare to mean value (default)
 #'   - `"sum"`: Compare to sum
 #'   - `"custom"`: Compare to provided `ref_value`
-#' @param ref_value Numeric; custom reference value if `method = "custom"`
-#' @param standardize Logical; if TRUE return z-scores instead of ratios
+#' @param ref_value A custom reference for `method = "custom"`, either one
+#'   number or one per layer. All references, including computed means and
+#'   sums, must be positive and finite.
+#' @param standardize Logical. If TRUE return z-scores instead of ratios.
+#'   Each layer needs a positive, finite standard deviation.
 #' @param snap Logical; if TRUE skip validation
 #' @return SpatRaster of likelihood values
 #'
@@ -78,7 +81,7 @@ transform_likelihood <- function(x, value_col = NULL, template = NULL,
     }
 
     # Method validation
-    if (!method %in% c("mean", "sum", "custom")) {
+    if (!.is_method_name(method, c("mean", "sum", "custom"))) {
       .stop("Invalid method specified")
     }
     if (method == "custom" && is.null(ref_value)) {
@@ -96,9 +99,12 @@ transform_likelihood <- function(x, value_col = NULL, template = NULL,
     # Compute z-scores
     x_mean <- terra::global(x, "mean", na.rm = TRUE)[[1]]
     x_sd <- terra::global(x, "sd", na.rm = TRUE)[[1]]
+    if (!snap && (.any_nonfinite(x_sd) || any(x_sd <= 0))) {
+      .stop("Each layer must have a positive, finite standard deviation for z-scores")
+    }
     (x - x_mean) / x_sd
   } else {
-    .help_transform_likelihood_core(x, method, ref_value)
+    .help_transform_likelihood_core(x, method, ref_value, snap)
   }
 
   return(result)

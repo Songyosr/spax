@@ -93,13 +93,29 @@
 .normalize <- function(x, over = c("rows", "cols")) {
   over <- match.arg(over)
   if (over == "cols") {
-    denom <- rowSums(x, na.rm = TRUE)
-    factor <- ifelse(denom > 0, 1 / denom, 0)
-    return(.scale(x, factor, margin = "rows"))
+    return(.normalize_weight_rows(x))
   }
   denom <- colSums(x, na.rm = TRUE)
   factor <- ifelse(denom > 0, 1 / denom, 0)
   .scale(x, factor, margin = "cols")
+}
+
+# A power of two moves even the smallest subnormal into reciprocal range,
+# or allows an overflowing row to be summed, without rounding ordinary rows.
+.normalize_weight_rows <- function(x, semi = FALSE) {
+  total <- rowSums(x, na.rm = TRUE)
+  if (semi) total <- pmax(total, 1)
+  factor <- ifelse(total > 0, 1 / total, 0)
+  extreme <- which(total == Inf | factor == Inf)
+  if (length(extreme)) {
+    scale <- ifelse(total[extreme] == Inf, 2^-512, 2^512)
+    rows <- .scale(x[extreme, , drop = FALSE], scale, margin = "rows")
+    denom <- rowSums(rows, na.rm = TRUE)
+    if (any(!is.finite(denom))) .stop("Normalized weights must be finite where supplied")
+    x[extreme, ] <- rows
+    factor[extreme] <- 1 / denom
+  }
+  .scale(x, factor, margin = "rows")
 }
 
 #' Write a value vector back onto a raster template
@@ -127,8 +143,7 @@
   if (method == "standard") {
     return(.normalize(K, over = "cols"))
   }
-  rs <- rowSums(K, na.rm = TRUE)
-  .scale(K, ifelse(rs > 1, 1 / rs, 1), margin = "rows")
+  .normalize_weight_rows(K, semi = TRUE)
 }
 
 # Execution plan (extractor) -------------------------------------------------

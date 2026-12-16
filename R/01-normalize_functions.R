@@ -64,18 +64,7 @@
 #' @md
 calc_normalize <- function(x, method = "standard", ref_value = NULL,
                            a0 = 0, snap = FALSE, ...) {
-  # Fast path for internal use
-  if (snap) {
-    if (is.function(method)) {
-      return(method(x, ...))
-    }
-    return(.normalize_core(x, method, ref_value, a0))
-  }
-
-  # Regular path with validation
-  .chck_normalize(x, method, ref_value, a0)
-
-  # Use core computation
+  if (!snap) .chck_normalize(x, method, ref_value, a0)
   .normalize_core(x, method, ref_value, a0, ...)
 }
 
@@ -88,15 +77,10 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
 
   # Built-in methods need non-negative weights; a custom method gets x as is
   if (!is.function(method)) {
-    .chck_nonnegative_weights(x, "weights")
-  }
-
-  # Method validation - handle both string methods and custom functions
-  if (!is.function(method)) {
-    valid_methods <- c("identity", "standard", "semi", "reference")
-    if (!method %in% valid_methods) {
+    if (!.is_method_name(method, c("identity", "standard", "semi", "reference"))) {
       .stop("Invalid normalization method specified")
     }
+    .chck_nonnegative_weights(x, "weights")
     # ref_value validation
     if ((method == "reference") && !is.null(ref_value)) {
       .chck_is_numeric(ref_value, "ref_value")
@@ -104,12 +88,9 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
       if (is.na(ref_value)) {
         .stop("ref_value must not be missing")
       }
+      if (!is.finite(ref_value)) .stop("ref_value must be finite")
     }
   }
-
-
-
-
   # a0 validation
   .chck_is_numeric(a0, "a0")
   .chck_length(length(a0), 1, "a0")
@@ -125,46 +106,44 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
     return(method(x, ...))
   }
 
-  # Handle SpatRaster input
-  if (inherits(x, "SpatRaster")) {
-    x_sum <- sum(x, na.rm = TRUE)
-
-    result <- switch(method,
-      "identity" = x,
-    "standard" = terra::ifel(x_sum + a0 > 0, x / (x_sum + a0), 0 * x),
-    "semi" = terra::ifel(x_sum + a0 > 1, x / (x_sum + a0), x),
-      "reference" = {
-        if (is.null(ref_value)) {
-          ref_value <- max(x, na.rm = TRUE) # each cell's maximum across layers
-          terra::ifel(ref_value > 0, x / ref_value, NA_real_) # Avoid division by zero
-        } else if (ref_value > 0) {
-          x / ref_value
-        } else {
-          terra::init(x, NA_real_)
-        }
-      }
-    )
-
-    # Preserve names if they exist
-    if (!is.null(names(x))) {
+  if (method == "identity") return(x)
+  raster <- inherits(x, "SpatRaster")
+  if (method == "reference") {
+    if (raster) {
+      result <- if (is.null(ref_value)) {
+        peak <- max(x, na.rm = TRUE)
+        terra::ifel(peak > 0, x / peak, NA_real_)
+      } else if (ref_value > 0) x / ref_value else terra::init(x, NA_real_)
       names(result) <- names(x)
+      return(result)
     }
-
-    return(result)
+    if (is.null(ref_value)) ref_value <- max(0, x, na.rm = TRUE)
+    if (ref_value > 0) return(x / ref_value)
+    x[] <- NA_real_
+    return(x)
+  }
+  if (!method %in% c("standard", "semi")) return(NULL)
+  threshold <- if (method == "semi") 1 else 0
+  # An integer sum plus an integer outside weight can overflow before division.
+  total <- sum(x, na.rm = TRUE) + as.double(a0)
+  if (!raster) {
+    if (total == Inf) {
+      x <- x / 2^512
+      total <- sum(x, na.rm = TRUE) + a0 / 2^512
+    }
+    return(if (total > threshold) x / total else x)
   }
 
-  # Handle numeric input
-  x_sum <- sum(x, na.rm = TRUE)
-
-  switch(method,
-    "identity" = x,
-    "standard" = if (x_sum + a0 > 0) x / (x_sum + a0) else x,
-    "semi" = if (x_sum + a0 > 1) x / (x_sum + a0) else x,
-    "reference" = {
-      if (is.null(ref_value)) ref_value <- max(0, x, na.rm = TRUE)
-      if (ref_value > 0) return(x / ref_value)
-      x[] <- NA_real_
-      x
+  result <- terra::ifel(total > threshold, x / total, if (threshold == 1) x else 0 * x)
+  # Rescale only overflowing cells. Scaling all cells would erase tiny weights.
+  if (any(terra::minmax(total, compute = TRUE) == Inf, na.rm = TRUE)) {
+    scaled <- x / 2^512
+    denom <- sum(scaled, na.rm = TRUE) + a0 / 2^512
+    if (any(terra::minmax(denom, compute = TRUE) == Inf, na.rm = TRUE)) {
+      .stop("Choice weights must be finite after applying attractiveness")
     }
-  )
+    result <- terra::ifel(total == Inf, scaled / denom, result)
+  }
+  names(result) <- names(x)
+  result
 }
