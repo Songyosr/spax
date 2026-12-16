@@ -7,7 +7,7 @@
 
   # Check attractiveness if provided
   if (!is.null(attractiveness)) {
-    .chck_is_numeric(attractiveness, "attractiveness")
+    .chck_numeric_vector(attractiveness, "attractiveness", finite = FALSE)
     .chck_positive(attractiveness, allow_zero = TRUE, "attractiveness")
     .chck_length(length(attractiveness), nlyr(weights), "attractiveness")
   }
@@ -25,13 +25,17 @@
   invisible(TRUE)
 }
 
-#' Internal function for core choice computation
-#' @noRd
+# Check before multiplication so zero times an infinite multiplier cannot
+# silently turn an available route into a missing route.
+.choice_multiplier <- function(attractiveness, alpha) {
+  multiplier <- attractiveness^alpha
+  if (.any_nonfinite(multiplier)) .stop("attractiveness^alpha must be finite")
+  multiplier
+}
+
 .help_calc_choice_core <- function(weights, attractiveness, alpha, a0) {
   if (!is.null(attractiveness)) {
-    multiplier <- attractiveness^alpha
-    if (.any_nonfinite(multiplier)) .stop("attractiveness^alpha must be finite")
-    weights <- weights * multiplier
+    weights <- weights * .choice_multiplier(attractiveness, alpha)
   }
 
   # Use normalize core for consistent behavior

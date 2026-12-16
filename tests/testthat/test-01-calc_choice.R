@@ -54,6 +54,7 @@ test_that("calc_choice validates weights, attractiveness, alpha and a0", {
   expect_error(calc_choice(weights, a0 = NA_real_), "a0 must be finite")
   expect_error(calc_choice(weights, alpha = Inf), "alpha must be finite")
   expect_error(calc_choice(weights, c(NA_real_, 1)), "attractiveness must be finite")
+  expect_error(calc_choice(weights, matrix(1:2)), "attractiveness must be a numeric vector")
   expect_error(calc_choice(weights, c(0, 1), alpha = -1), "must be finite")
   expect_error(calc_choice(toy_rast(c(1, Inf), 1, 2)), "weights must be finite")
 })

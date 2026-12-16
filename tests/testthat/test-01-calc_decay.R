@@ -106,6 +106,7 @@ test_that("calc_decay validates distance, method and sigma unless snapped", {
   for (s in c(1e-200, 1e-18, 1e200)) {
     expect_equal(calc_decay(c(0, s), sigma = s), c(1, exp(-0.5)))
   }
+  expect_equal(calc_decay(1.6e154, sigma = 8e153), exp(-2))
 
   # snap skips validation but computes the same weights
   expect_equal(calc_decay(d, "gaussian", sigma = 2, snap = TRUE),

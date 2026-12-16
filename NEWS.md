@@ -1,5 +1,11 @@
 # spax (development version)
 
+* Decay, normalization, likelihood and PMF sampling now reject method
+  selectors that could silently choose the wrong calculation. Sampling
+  also checks seeds, counts and distribution parameters before drawing cells.
+* Choice and normalization preserve shares when finite weights overflow
+  their sum. Standard 2SFCA demand normalization handles very small weights.
+  Invalid scales, outside weights and likelihood divisors give clearer errors.
 * Static CLM and Huff models use less memory by building the zero state
   Jacobian only on request. Gradient-based fits to facility totals now
   skip the implicit state calculation, including for grouped demand.

@@ -282,10 +282,11 @@ calc_decay <- function(distance, method = "gaussian", sigma = NULL, snap = FALSE
 #' @return Numeric vector of weights
 #' @noRd
 .help_decay_gaussian <- function(distance, sigma = 11.64884, ...) {
-  # Avoid squaring the scale first when that would underflow or overflow.
+  # Square the ratio if either square could overflow within 40 sigma
+  # (beyond that the weight rounds to zero), or sigma squared underflows.
   limits <- if (inherits(sigma, "SpatRaster")) terra::minmax(sigma, compute = TRUE) else sigma
   if (any(limits < sqrt(.Machine$double.xmin) |
-          limits > sqrt(.Machine$double.xmax / 2), na.rm = TRUE)) {
+          limits > sqrt(.Machine$double.xmax) / 40, na.rm = TRUE)) {
     return(exp(-0.5 * (distance / sigma)^2))
   }
   return(exp(-(distance^2) / (2 * sigma^2)))

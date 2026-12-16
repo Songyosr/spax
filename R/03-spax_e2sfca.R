@@ -305,7 +305,7 @@
 
   # Validate demand_normalize
   valid_normalize <- c("identity", "standard", "semi")
-  if (!demand_normalize %in% valid_normalize) {
+  if (!.is_method_name(demand_normalize, valid_normalize)) {
     .stop(sprintf(
       "demand_normalize must be one of: %s",
       paste(valid_normalize, collapse = ", ")
@@ -545,10 +545,14 @@
     .chck_nonnegative_weights(Tm, "weights")
   }
   if (!is.null(attract)) {
-    Tm <- Tm * rep(attract^alpha, each = nrow(Tm))
+    Tm <- Tm * rep(.choice_multiplier(attract, alpha), each = nrow(Tm))
   }
   total <- rowSums(Tm, na.rm = TRUE)
   out <- Tm / total
+  overflow <- which(total == Inf)
+  if (length(overflow)) {
+    out[overflow, ] <- .normalize_weight_rows(Tm[overflow, , drop = FALSE])
+  }
   none <- which(!(total > 0))
   if (length(none)) {
     out[none, ] <- 0 * Tm[none, , drop = FALSE]
