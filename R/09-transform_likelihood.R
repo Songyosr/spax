@@ -7,7 +7,8 @@
     custom = ref_value,
     .stop("Invalid method specified")
   )
-  if (!snap && (!is.numeric(ref) || !length(ref) %in% c(1L, terra::nlyr(x)) ||
+  if (!snap && (!is.numeric(ref) || !is.null(dim(ref)) ||
+                !length(ref) %in% c(1L, terra::nlyr(x)) ||
                 .any_nonfinite(ref) || any(ref <= 0))) {
     .stop("The likelihood reference must be positive and finite, with one value or one per layer")
   }

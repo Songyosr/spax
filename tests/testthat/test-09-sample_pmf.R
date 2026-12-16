@@ -36,7 +36,7 @@ test_that("sample_pmf validates its inputs", {
   expect_error(sample_pmf(toy_rast(0, 5, 5), n = 10), "Sum of all values")
   expect_error(sample_pmf(toy_rast(NA_real_, 5, 5), n = 10), "only NA values")
   expect_error(sample_pmf(toy_rast(c(-1, 2), 1, 2), n = 0), "values in x must be >= 0")
-  for (n in list(-1, 2.5, NA_real_, Inf, c(1, 2), TRUE)) {
+  for (n in list(-1, 2.5, NA_real_, Inf, 2^31, c(1, 2), TRUE)) {
     expect_error(sample_pmf(pmf, n = n), "n must be a non-negative integer")
   }
   expect_error(sample_pmf(pmf, n = -1, snap = TRUE), "n must be a non-negative integer")
@@ -48,6 +48,8 @@ test_that("sample_pmf validates its inputs", {
   expect_error(sample_pmf(pmf, method = bad_method(-1)), "non-negative integer")
   expect_error(sample_pmf(pmf, method = bad_method(1.5)), "non-negative integer")
   expect_error(sample_pmf(pmf, method = bad_method(NA_real_)), "non-negative integer")
+  expect_error(.help_gen_sample_size(method = bad_method(2^31)), "non-negative integer")
+  expect_error(.help_gen_sample_size(size = 2^31, prob = 1, method = "binomial"), "Generated sample counts")
 })
 
 test_that("each realization holds the drawn number of samples", {

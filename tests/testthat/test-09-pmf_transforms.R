@@ -82,6 +82,8 @@ test_that("transform_likelihood scales a raster by a reference value", {
   for (ref in list(0, Inf, NA_real_, c(1, 2))) {
     expect_error(likelihood(method = "custom", ref_value = ref), "likelihood reference")
   }
+  expect_error(transform_likelihood(c(x, x), method = "custom", ref_value = matrix(1:2)),
+               "likelihood reference")
   expect_error(transform_likelihood(c(x, x * 0)), "likelihood reference")
   expect_error(transform_likelihood(x * 0 + 1, standardize = TRUE), "standard deviation")
   expect_error(transform_likelihood(x, template = v), "Template must be a SpatRaster")

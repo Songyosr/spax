@@ -9,6 +9,7 @@
 #'   - A PMF where values sum to 1
 #'   - Raw density values that will be converted to PMF (except in snap mode)
 #' @param n Integer or NULL. Fixed number of samples for deterministic sampling.
+#'   Sample counts per iteration must fit in a non-negative R integer.
 #'   If specified, overrides probabilistic sampling parameters.
 #' @param size Positive finite population size or NULL. For binomial sampling
 #'   this must be a whole number.
@@ -220,7 +221,7 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
                                   method = "poisson", iterations = 1, ...) {
   # Fixed sample size takes precedence
   if (!is.null(n)) {
-    if (!is.numeric(n) || length(n) != 1 || !is.finite(n) || n < 0 ||
+    if (!is.numeric(n) || length(n) != 1 || !is.finite(n) || n < 0 || n > .Machine$integer.max ||
         n != round(n)) {
       .stop("n must be a non-negative integer")
     }
@@ -236,7 +237,8 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
     if (length(result) != iterations) {
       .stop(sprintf("Custom method must return %d values (one per iteration)", iterations))
     }
-    if (.any_nonfinite(result) || any(result < 0) || any(result != floor(result))) {
+    if (.any_nonfinite(result) || any(result < 0) || any(result > .Machine$integer.max) ||
+        any(result != floor(result))) {
       .stop("Custom method must return non-negative integer values")
     }
     return(result)
@@ -254,14 +256,18 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
   if (method == "binomial" && size != floor(size)) {
     .stop("size must be a whole number for binomial sampling")
   }
-  if (method == "nbinom" && prob == 0) {
-    .stop("prob must be positive for negative binomial sampling")
+  if (method == "nbinom" && (prob == 0 || !is.finite((1 - prob) / prob))) {
+    .stop("prob must be positive and give finite odds for negative binomial sampling")
   }
-  switch(method,
+  counts <- switch(method,
     "poisson" = rpois(iterations, lambda = size * prob),
     "binomial" = rbinom(iterations, size = size, prob = prob),
     "nbinom" = rnbinom(iterations, size = size, prob = prob)
   )
+  if (.any_nonfinite(counts) || any(counts > .Machine$integer.max)) {
+    .stop("Generated sample counts must fit in a non-negative R integer")
+  }
+  counts
 }
 
 #' Generate spatial samples

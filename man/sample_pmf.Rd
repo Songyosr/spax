@@ -26,6 +26,7 @@ sample_pmf(
 }}
 
 \item{n}{Integer or NULL. Fixed number of samples for deterministic sampling.
+Sample counts per iteration must fit in a non-negative R integer.
 If specified, overrides probabilistic sampling parameters.}
 
 \item{size}{Positive finite population size or NULL. For binomial sampling
