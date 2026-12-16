@@ -102,8 +102,8 @@ test_that(".fca_kind_info() maps each kind to the runner type, label and paramet
                    c("decay_params", "selection_params"))
   expect_identical(.fca_kind_info("huff2sfca")$parameter_names,
                    c("decay_params", "selection_params", "attractiveness", "alpha"))
-  expect_message_exact(.fca_kind_info("bogus"), "unknown FCA kind 'bogus'")
-  expect_message_exact(.fca_kind_info("huff"), "unknown FCA kind 'huff'")
+  expect_message_exact(.fca_kind_info("bogus"), "unknown 2SFCA-family method 'bogus'")
+  expect_message_exact(.fca_kind_info("huff"), "unknown 2SFCA-family method 'huff'")
 })
 
 test_that(".fca_run() stores the call as given and returns a spax object", {
@@ -117,7 +117,7 @@ test_that(".fca_run() stores the call as given and returns a spax object", {
   expect_null(.fca_run("e2sfca", td$demand, td$supply_vector, td$distance, gauss(2))$call)
   expect_message_exact(
     .fca_run("bogus", td$demand, td$supply_vector, td$distance, gauss(2)),
-    "unknown FCA kind 'bogus'")
+    "unknown 2SFCA-family method 'bogus'")
 })
 
 test_that(".fca_run() resolves the attractiveness of Huff-2SFCA as the wrapper does", {
@@ -803,11 +803,11 @@ test_that("spax() checks the data, the model and the rasters in that order", {
   expect_message_exact(spax(back, spec_clm()), gone)
 })
 
-test_that("an FCA index is computed, not fitted: observed, starts, bounds and ... are refused", {
+test_that("2SFCA methods reject observed, starts, bounds and fitting controls", {
   td <- fca_toy()
   d <- prep_data(td$demand, td$supply_vector, td$distance)
-  fit <- paste0("FCA indices are computed, not fitted; to fit how demand chooses facilities ",
-                "use spec_huff() or spec_clm()")
+  fit <- paste0("Omit observed to compute accessibility scores. ",
+                "To fit an allocation model, use spec_huff() or spec_clm()")
   controls <- "starts, bounds and fitting controls apply to allocation models"
   spec <- spec_e2sfca(decay_gaussian(2))
   expect_message_exact(spax(d, spec, observed = obs_totals(c(facility1 = 1, facility2 = 2))),
@@ -831,13 +831,13 @@ test_that("an FCA index is computed, not fitted: observed, starts, bounds and ..
   expect_s3_class(spax(d, spec), "spax")
 })
 
-test_that("the refusals of an FCA index apply to numeric data too", {
+test_that("2SFCA methods also reject fitting arguments on numeric data", {
   f <- alloc_huff_case()
   d <- prep_data(f$demand, f$supply, f$distance)
   spec <- spec_e2sfca(decay_gaussian(2))
   expect_message_exact(spax(d, spec, observed = 1),
-                       paste0("FCA indices are computed, not fitted; to fit how demand ",
-                              "chooses facilities use spec_huff() or spec_clm()"))
+                       paste0("Omit observed to compute accessibility scores. ",
+                              "To fit an allocation model, use spec_huff() or spec_clm()"))
   expect_message_exact(spax(d, spec, starts = 1),
                        "starts, bounds and fitting controls apply to allocation models")
 })

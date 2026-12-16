@@ -189,7 +189,7 @@ print.spax_decay <- function(x, ...) {
 .as_spax_decay <- function(x, arg = "decay") {
   if (inherits(x, "spax_decay")) return(x)
   if (inherits(x, "spax_fca_decay")) {
-    stop("decay_step() and decay_inverse() are for FCA specifications", call. = FALSE)
+    stop("decay_step() and decay_inverse() are only for methods in the 2SFCA family", call. = FALSE)
   }
   if (inherits(x, "spax_decay_kernel")) return(decay_custom(x))
   if (is.character(x) && length(x) == 1L && !is.na(x) && x %in% .decay_builtin_families) {

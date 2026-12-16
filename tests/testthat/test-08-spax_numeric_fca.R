@@ -293,13 +293,20 @@ test_that("a raster sigma is refused on numeric data", {
   expect_s3_class(spax(raster, spec_e2sfca(decay_gaussian(sigma))), "spax")
 })
 
-test_that("an index on numeric data is computed, not fitted", {
+test_that("numeric accessibility scores require a single supply measure", {
+  data <- group_numeric_fixture(group_raster_fixture())
+  data$S <- cbind(data$S, data$S)
+  expect_error_exact(spax(data, spec_2sfca(3)),
+                     "Use one supply measure to compute accessibility scores from numeric data")
+})
+
+test_that("accessibility scores on numeric data reject fitting arguments", {
   f <- group_raster_fixture()
   dnum <- group_numeric_fixture(f)
   spec <- spec_e2sfca(decay_gaussian(3))
   expect_error_exact(spax(dnum, spec, observed = obs_totals(c(f1 = 1, f2 = 2, f3 = 3))),
-                     paste0("FCA indices are computed, not fitted; to fit how demand chooses ",
-                            "facilities use spec_huff() or spec_clm()"))
+                     paste0("Omit observed to compute accessibility scores. ",
+                            "To fit an allocation model, use spec_huff() or spec_clm()"))
   expect_error_exact(spax(dnum, spec, starts = c(sigma = 1)),
                      "starts, bounds and fitting controls apply to allocation models")
   expect_error_exact(spax(dnum, spec, maxit = 3),
@@ -336,7 +343,7 @@ test_that("a plain decay function needs raster data", {
                                                 sigma = 1)),
     "a plain decay function needs raster data; declare a kernel with decay_kernel()")
   expect_error_exact(.fca_group_kernels("bogus", f$dist_a, list(method = "gaussian", sigma = 1)),
-                     "unknown FCA type 'bogus'")
+                     "unknown 2SFCA-family kernel type 'bogus'")
 })
 
 # methods ----------------------------------------------------------------------------------------

@@ -600,7 +600,7 @@
     ),
     `3sfca` = ,
     huff = list(demand = choice_kernel, access = choice_kernel),
-    stop("unknown FCA type '", type, "'", call. = FALSE)
+    stop("unknown 2SFCA-family kernel type '", type, "'", call. = FALSE)
   )
   list(rasters = rasters, kernels = kernels)
 }
@@ -651,7 +651,7 @@
     m2sfca = "m2sfca",
     `3sfca` = "3sfca",
     huff2sfca = "huff",
-    stop("unknown FCA kind '", kind, "'", call. = FALSE)
+    stop("unknown 2SFCA-family method '", kind, "'", call. = FALSE)
   )
   list(
     type = type,

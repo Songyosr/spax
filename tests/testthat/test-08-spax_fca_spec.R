@@ -12,7 +12,7 @@ expect_message_exact <- function(object, message) {
 fca_text <- c(
   threshold = paste0("threshold must be a positive number or a named vector of ",
                      "positive numbers by group"),
-  sigma = "an FCA specification needs a sigma value",
+  sigma = "Specify a value for sigma to compute accessibility scores",
   decay = paste0("decay must be decay_gaussian(), decay_exponential(), decay_power(), ",
                  "decay_step(), decay_inverse(), decay_custom() or a named list of ",
                  "these by group"),
@@ -515,7 +515,7 @@ test_that("decay and selection lists by group map element by element", {
 test_that(".fca_spec_args() refuses an unknown kind", {
   bad <- spec_e2sfca()
   bad$kind <- "bogus"
-  expect_message_exact(.fca_spec_args(bad), "unknown FCA kind 'bogus'")
+  expect_message_exact(.fca_spec_args(bad), "unknown 2SFCA-family method 'bogus'")
 })
 
 # The arguments reproduce the wrappers -------------------------------------------------
@@ -649,14 +649,14 @@ test_that(".fca_group_kernels() stops on an unknown type and keeps the known one
   td <- fca_toy()
   decay <- list(method = "gaussian", sigma = 2)
   expect_message_exact(.fca_group_kernels("bogus", td$distance, decay),
-                       "unknown FCA type 'bogus'")
+                       "unknown 2SFCA-family kernel type 'bogus'")
   # The kind of a specification and the label are not runner types.
   expect_message_exact(.fca_group_kernels("2sfca", td$distance, decay),
-                       "unknown FCA type '2sfca'")
+                       "unknown 2SFCA-family kernel type '2sfca'")
   expect_message_exact(.fca_group_kernels("huff2sfca", td$distance, decay),
-                       "unknown FCA type 'huff2sfca'")
+                       "unknown 2SFCA-family kernel type 'huff2sfca'")
   expect_error(.fca_block_run("bogus", td$demand, td$supply_vector, td$distance, decay),
-               "unknown FCA type 'bogus'", fixed = TRUE)
+               "unknown 2SFCA-family kernel type 'bogus'", fixed = TRUE)
   for (type in c("e2sfca", "m2sfca", "3sfca", "huff")) {
     spec <- .fca_group_kernels(type, td$distance, decay, decay,
                                attractiveness = c(1, 2), alpha = 1)

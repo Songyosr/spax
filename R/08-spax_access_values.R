@@ -21,7 +21,7 @@
                              demand_normalize = "identity", call = NULL) {
   info <- .fca_kind_info(kind)
   if (ncol(data$S) != 1L) {
-    stop("FCA on numeric data uses one supply measure", call. = FALSE)
+    stop("Use one supply measure to compute accessibility scores from numeric data", call. = FALSE)
   }
   groups <- data$group_ids
   ids <- data$facility_ids
