@@ -89,6 +89,10 @@ test_that("calc_normalize validates its inputs unless snapped", {
   expect_error(calc_normalize(x, "reference", ref_value = NA_real_),
                "ref_value must not be missing")
   expect_error(calc_normalize(x, a0 = -1), "a0 must be >= 0")
+  expect_error(calc_normalize(x, a0 = Inf), "a0 must be finite")
+  expect_error(calc_normalize(x, "reference", ref_value = Inf), "ref_value must be finite")
+  expect_error(calc_normalize(c(1, Inf)), "weights must be finite")
+  expect_error(calc_normalize(c(TRUE, FALSE)), "weights must be numeric")
   expect_error(calc_normalize(x, a0 = "a"), "a0 must be numeric")
   expect_error(calc_normalize(x, a0 = c(1, 2)), "a0 must have length 1")
 

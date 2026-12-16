@@ -206,27 +206,16 @@
 }
 
 # 2. Basic Value Checks --------------------------------------------------------
-#' Check if value is in valid range
-#' @noRd
-.chck_in_range <- function(x, min = 0, max = 1, inclusive = TRUE, name = "Value") {
-  if (inclusive) {
-    if (any(x < min | x > max, na.rm = TRUE)) {
-      .stop(sprintf("%s must be >= %s and <= %s", name, min, max))
-    }
-  } else {
-    if (any(x <= min | x >= max, na.rm = TRUE)) {
-      .stop(sprintf("%s must be > %s and < %s", name, min, max))
-    }
-  }
-  invisible(TRUE)
-}
-
 #' Check if value is positive
 #' @noRd
 .chck_positive <- function(x, allow_zero = FALSE, name = "Input") {
-  min_val <- if (allow_zero) 0 else .Machine$double.eps
-  inclusive <- if (allow_zero) TRUE else FALSE
-  .chck_in_range(x, min = min_val, max = Inf, inclusive = inclusive, name = name)
+  if (.any_nonfinite(x)) .stop(sprintf("%s must be finite", name))
+  if (allow_zero) {
+    if (any(x < 0)) .stop(sprintf("%s must be >= 0", name))
+  } else if (any(x <= 0)) {
+    .stop(sprintf("%s must be > 0", name))
+  }
+  invisible(TRUE)
 }
 
 # 3. Length and Dimension Checks -----------------------------------------------
@@ -282,16 +271,20 @@
 #' Check that numeric or raster weights are non-negative (NA is allowed)
 #' @noRd
 .chck_nonnegative_weights <- function(x, name = "weights") {
-  lowest <- if (inherits(x, "SpatRaster")) {
-    suppressWarnings(min(terra::global(x, "min", na.rm = TRUE)[[1]], na.rm = TRUE))
+  if (inherits(x, "SpatRaster")) {
+    bounds <- terra::global(x, "range", na.rm = TRUE)
+    negative <- any(bounds$min < 0, na.rm = TRUE)
+    infinite <- any(bounds$max == Inf, na.rm = TRUE)
   } else if (is.numeric(x)) {
-    suppressWarnings(min(x, na.rm = TRUE))
+    negative <- suppressWarnings(min(x, na.rm = TRUE)) < 0
+    infinite <- suppressWarnings(max(x, na.rm = TRUE)) == Inf
+  } else if (is.logical(x) && all(is.na(x))) {
+    return(invisible(TRUE))
   } else {
-    NA_real_
+    .stop(sprintf("%s must be numeric or a SpatRaster", name))
   }
-  if (isTRUE(lowest < 0)) {
-    .stop(sprintf("%s must be non-negative", name))
-  }
+  if (negative) .stop(sprintf("%s must be non-negative", name))
+  if (infinite) .stop(sprintf("%s must be finite where supplied", name))
   invisible(TRUE)
 }
 

@@ -64,18 +64,7 @@
 #' @md
 calc_normalize <- function(x, method = "standard", ref_value = NULL,
                            a0 = 0, snap = FALSE, ...) {
-  # Fast path for internal use
-  if (snap) {
-    if (is.function(method)) {
-      return(method(x, ...))
-    }
-    return(.normalize_core(x, method, ref_value, a0))
-  }
-
-  # Regular path with validation
-  .chck_normalize(x, method, ref_value, a0)
-
-  # Use core computation
+  if (!snap) .chck_normalize(x, method, ref_value, a0)
   .normalize_core(x, method, ref_value, a0, ...)
 }
 
@@ -99,6 +88,7 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
       if (is.na(ref_value)) {
         .stop("ref_value must not be missing")
       }
+      if (!is.finite(ref_value)) .stop("ref_value must be finite")
     }
   }
   # a0 validation

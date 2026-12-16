@@ -15,6 +15,7 @@
   # Check alpha
   .chck_is_numeric(alpha, "alpha")
   .chck_length(length(alpha), 1, "alpha")
+  if (!is.finite(alpha)) .stop("alpha must be finite")
 
   # Check a0
   .chck_is_numeric(a0, "a0")
@@ -28,7 +29,9 @@
 #' @noRd
 .help_calc_choice_core <- function(weights, attractiveness, alpha, a0) {
   if (!is.null(attractiveness)) {
-    weights <- weights * (attractiveness^alpha)
+    multiplier <- attractiveness^alpha
+    if (.any_nonfinite(multiplier)) .stop("attractiveness^alpha must be finite")
+    weights <- weights * multiplier
   }
 
   # Use normalize core for consistent behavior

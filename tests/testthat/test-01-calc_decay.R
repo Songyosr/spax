@@ -102,6 +102,10 @@ test_that("calc_decay validates distance, method and sigma unless snapped", {
   expect_error(calc_decay(d, "gaussian", sigma = c(1, 2)), "sigma must have length 1")
   expect_error(calc_decay(d, "gaussian", sigma = 0), "sigma must be >")
   expect_error(calc_decay(d, "gaussian", sigma = -1), "sigma must be >")
+  expect_error(calc_decay(d, sigma = NA_real_), "sigma must be finite")
+  for (s in c(1e-200, 1e-18, 1e200)) {
+    expect_equal(calc_decay(c(0, s), sigma = s), c(1, exp(-0.5)))
+  }
 
   # snap skips validation but computes the same weights
   expect_equal(calc_decay(d, "gaussian", sigma = 2, snap = TRUE),
@@ -142,6 +146,10 @@ test_that("calc_decay rejects misaligned, non-positive or mismatched sigma raste
                "same geometry")
   expect_error(calc_decay(d, "gaussian", sigma = toy_rast(-1, 4, 4)),
                "must be positive")
+  missing <- toy_rast(NA_real_, 4, 4)
+  expect_error(calc_decay(d, sigma = c(missing, toy_rast(Inf, 4, 4))), "positive and finite")
+  expect_error(calc_decay(d, sigma = c(missing, toy_rast(-1, 4, 4))), "must be positive")
+  expect_true(all(is.na(terra::values(calc_decay(d, sigma = missing)))))
   expect_error(calc_decay(d, "gaussian", sigma = toy_rast(1, 4, 4, nlyr = 3)),
                "1 layer or one layer per")
   expect_error(calc_decay(c(1, 2), "gaussian", sigma = toy_rast(1, 4, 4)),
