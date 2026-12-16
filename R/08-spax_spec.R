@@ -166,7 +166,7 @@ print.spax_spec <- function(x, ...) {
 # A raster sigma is for FCA specifications: an allocation model never reads it as "fit".
 .spec_no_raster <- function(decay) {
   if (inherits(decay$sigma, "SpatRaster")) {
-    stop("a raster sigma is for FCA specifications", call. = FALSE)
+    stop("A raster sigma is only for methods in the 2SFCA family", call. = FALSE)
   }
   decay
 }

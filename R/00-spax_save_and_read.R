@@ -38,7 +38,7 @@ save_spax <- function(x, file, dir = FALSE, overwrite = FALSE, ...,
                       datatype = "FLT8S") {
   # Input validation
   if (inherits(x, "spax_allocation")) {
-    stop("save_spax() saves FCA results; save an allocation result with saveRDS()",
+    stop("save_spax() saves accessibility maps. Use saveRDS() for allocation results",
          call. = FALSE)
   }
   .chck_class(x, "spax", "x")

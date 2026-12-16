@@ -502,68 +502,68 @@ test_that("the messages name the step the user called", {
                                             reference = "z")), "reference must name a fit")
 })
 
-test_that("an FCA index has no fit to check, compare or bootstrap, under either name", {
+test_that("accessibility scores have no fitted model to check, compare or bootstrap", {
   observation <- alloc_bootstrap_observation()
   for (kind in c("raster", "one_shot", "numeric")) {
     f <- .step_fca(kind)
     expect_true(inherits(f, c("spax", "spax_access_values")), label = kind)
-    expect_identical(.step_error(check_fit(f)), "FCA indices have no fit to check", label = kind)
-    expect_identical(.step_error(check_allocation(f)), "FCA indices have no fit to check",
+    expect_identical(.step_error(check_fit(f)), "Accessibility scores have no fitted model to check", label = kind)
+    expect_identical(.step_error(check_allocation(f)), "Accessibility scores have no fitted model to check",
                      label = kind)
     expect_identical(.step_error(bootstrap_fit(f, observation = observation, seed = 1L)),
-                     "FCA indices have no fit to bootstrap", label = kind)
+                     "Accessibility scores have no fitted model to bootstrap", label = kind)
     expect_identical(.step_error(bootstrap_allocation(f, observation = observation, seed = 1L)),
-                     "FCA indices have no fit to bootstrap", label = kind)
+                     "Accessibility scores have no fitted model to bootstrap", label = kind)
     # a fit given as well does not change the refusal
     x <- .step_result("gauss")
-    expect_identical(.step_error(check_fit(f, x$fit)), "FCA indices have no fit to check",
+    expect_identical(.step_error(check_fit(f, x$fit)), "Accessibility scores have no fitted model to check",
                      label = kind)
     # given as fits, or as an element of fits
-    expect_identical(.step_error(compare_fits(f)), "FCA indices have no fit to compare",
+    expect_identical(.step_error(compare_fits(f)), "Accessibility scores have no fitted model to compare",
                      label = kind)
-    expect_identical(.step_error(compare_allocations(f)), "FCA indices have no fit to compare",
+    expect_identical(.step_error(compare_allocations(f)), "Accessibility scores have no fitted model to compare",
                      label = kind)
-    expected <- "idx is an FCA index: FCA indices have no fit to compare"
+    expected <- "idx is a 2SFCA-family result. Accessibility scores have no fitted model to compare"
     expect_identical(.step_error(compare_fits(list(a = x, idx = f))), expected, label = kind)
     expect_identical(.step_error(compare_allocations(list(a = x, idx = f))), expected,
                      label = kind)
   }
 })
 
-test_that("compare_fits() refuses an FCA index element by element, before its other checks", {
+test_that("compare_fits() identifies the first accessibility result before its other checks", {
   x <- .step_result("gauss")
   f <- .step_fca("raster")
   g <- .step_fca("numeric")
   # the first FCA element is named, in any position
   expect_identical(.step_error(compare_fits(list(f = f, a = x))),
-                   "f is an FCA index: FCA indices have no fit to compare")
+                   "f is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   expect_identical(.step_error(compare_fits(list(a = x, f = f, g = g))),
-                   "f is an FCA index: FCA indices have no fit to compare")
+                   "f is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   expect_identical(.step_error(compare_fits(list(a = x, g = g, f = f))),
-                   "g is an FCA index: FCA indices have no fit to compare")
+                   "g is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   # an element without a name is named by its position
   expect_identical(.step_error(compare_fits(list(x, f))),
-                   "fits[[2]] is an FCA index: FCA indices have no fit to compare")
+                   "fits[[2]] is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   # before the checks of the list: one element, duplicated names, models, a reference
   expect_identical(.step_error(compare_fits(list(f = f))),
-                   "f is an FCA index: FCA indices have no fit to compare")
+                   "f is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   expect_identical(.step_error(compare_fits(list(a = f, a = x))),
-                   "a is an FCA index: FCA indices have no fit to compare")
+                   "a is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   expect_identical(.step_error(compare_fits(list(a = x, f = f), models = list(nope = 1),
                                             reference = "z")),
-                   "f is an FCA index: FCA indices have no fit to compare")
+                   "f is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
   # an FCA index among results that were evaluated: the index is named first
   e <- .step_result("evaluated")
   expect_identical(.step_error(compare_fits(list(e = e, f = f))),
-                   "f is an FCA index: FCA indices have no fit to compare")
+                   "f is a 2SFCA-family result. Accessibility scores have no fitted model to compare")
 })
 
-test_that("check_fit() and bootstrap_fit() refuse an FCA index before any other check", {
+test_that("check_fit() and bootstrap_fit() refuse accessibility scores before other checks", {
   f <- .step_fca("raster")
   observation <- alloc_bootstrap_observation()
   expect_identical(.step_error(check_fit(f, trip_breaks = -1)),
-                   "FCA indices have no fit to check")
-  expect_identical(.step_error(bootstrap_fit(f)), "FCA indices have no fit to bootstrap")
+                   "Accessibility scores have no fitted model to check")
+  expect_identical(.step_error(bootstrap_fit(f)), "Accessibility scores have no fitted model to bootstrap")
   expect_identical(.step_error(bootstrap_fit(f, observation = list(), seed = "a")),
-                   "FCA indices have no fit to bootstrap")
+                   "Accessibility scores have no fitted model to bootstrap")
 })

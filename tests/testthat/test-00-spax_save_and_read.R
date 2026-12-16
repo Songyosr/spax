@@ -101,7 +101,7 @@ test_that("save_spax() refuses an allocation result and names the way to save on
   e <- spax(d, spec_clm(decay_gaussian(2), outside = 0.1))
   file <- file.path(withr::local_tempdir(), "allocation")
   expect_error(save_spax(e, file),
-               "save_spax() saves FCA results; save an allocation result with saveRDS()",
+               "save_spax() saves accessibility maps. Use saveRDS() for allocation results",
                fixed = TRUE)
   expect_length(list.files(dirname(file)), 0L)
   # the way it names works

@@ -186,8 +186,8 @@ spax <- function(data, model, observed = NULL, starts = NULL, lower = NULL, uppe
   if (inherits(model, "spax_fca_spec")) {
     # An FCA index is computed, not fitted.
     if (!is.null(observed)) {
-      stop("FCA indices are computed, not fitted; to fit how demand chooses facilities ",
-           "use spec_huff() or spec_clm()", call. = FALSE)
+      stop("Omit observed to compute accessibility scores. ",
+           "To fit an allocation model, use spec_huff() or spec_clm()", call. = FALSE)
     }
     if (!is.null(starts) || !is.null(lower) || !is.null(upper) || ...length() > 0L) {
       stop("starts, bounds and fitting controls apply to allocation models", call. = FALSE)
@@ -396,7 +396,7 @@ spax_clm <- function(demand, supply, travel, observed = NULL, decay = decay_gaus
 .step_verb <- function(caller) sub("_.*$", "", sub("\\(\\)$", "", caller))
 
 .fca_no_fit_message <- function(caller) {
-  paste0("FCA indices have no fit to ", .step_verb(caller))
+  paste0("Accessibility scores have no fitted model to ", .step_verb(caller))
 }
 
 # What a step function takes from one result of spax(). The step function calls this
@@ -441,7 +441,7 @@ spax_clm <- function(demand, supply, travel, observed = NULL, decay = decay_gaus
     first <- which(is_fca)[[1L]]
     label <- names(fits)[first]
     if (is.null(label) || is.na(label) || !nzchar(label)) label <- paste0("fits[[", first, "]]")
-    stop(label, " is an FCA index: ", .fca_no_fit_message(caller), call. = FALSE)
+    stop(label, " is a 2SFCA-family result. ", .fca_no_fit_message(caller), call. = FALSE)
   }
   is_result <- vapply(fits, .is_allocation_result, logical(1))
   nms <- names(fits)

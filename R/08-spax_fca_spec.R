@@ -200,7 +200,7 @@ format.spax_fca_spec <- function(x, ...) {
 }
 
 .spec_fca_decay_one <- function(x, arg) {
-  needs_sigma <- "an FCA specification needs a sigma value"
+  needs_sigma <- "Specify a value for sigma to compute accessibility scores"
   if (inherits(x, "spax_fca_decay")) return(x)
   # A decay_*() object keeps its number or raster. "fit", a bare kernel and an exact
   # built-in name (each means sigma = "fit") are refused: an FCA index is computed.

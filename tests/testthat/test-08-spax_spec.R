@@ -268,8 +268,8 @@ test_that("decay_custom() refuses a raster sigma for a declared kernel", {
 })
 
 test_that("an allocation specification refuses a raster sigma and step or inverse decays", {
-  raster_msg <- "a raster sigma is for FCA specifications"
-  fca_msg <- "decay_step() and decay_inverse() are for FCA specifications"
+  raster_msg <- "A raster sigma is only for methods in the 2SFCA family"
+  fca_msg <- "decay_step() and decay_inverse() are only for methods in the 2SFCA family"
   one <- toy_rast(c(1, 2, 3))
   for (constructor in list(spec_clm, spec_huff)) {
     expect_message_exact(constructor(decay_gaussian(one)), raster_msg)
@@ -292,7 +292,7 @@ test_that("an allocation specification refuses a raster sigma and step or invers
 })
 
 test_that(".as_spax_decay() refuses an FCA decay, whatever the argument name", {
-  fca_msg <- "decay_step() and decay_inverse() are for FCA specifications"
+  fca_msg <- "decay_step() and decay_inverse() are only for methods in the 2SFCA family"
   expect_message_exact(.as_spax_decay(decay_step(5)), fca_msg)
   expect_message_exact(.as_spax_decay(decay_inverse()), fca_msg)
   expect_message_exact(.as_spax_decay(decay_inverse(), arg = "family"), fca_msg)
