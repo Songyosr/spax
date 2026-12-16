@@ -74,6 +74,7 @@ test_that("transform_likelihood scales a raster by a reference value", {
 
   expect_error(transform_likelihood(v), "either SpatRaster or SpatVector")
   expect_error(transform_likelihood(x, method = "median"), "Invalid method")
+  expect_error(transform_likelihood(x, method = factor("sum")), "Invalid method")
   expect_error(transform_likelihood(x, method = "custom"),
                "ref_value must be provided")
   expect_error(transform_likelihood(x, template = v), "Template must be a SpatRaster")

@@ -66,6 +66,7 @@ test_that("solve_equilibrium stores state history only when requested", {
 
 test_that("solve_equilibrium validates its inputs and map output", {
   expect_error(solve_equilibrium(1, x0 = 1), "function")
+  expect_error(solve_equilibrium(identity, x0 = 1, max_iter = 2^31), "max_iter must be a positive integer")
   expect_error(solve_equilibrium(function(x) x, x0 = 1, lambda = 1.5), "<= 1")
   expect_error(
     solve_equilibrium(function(x) c(x, x), x0 = 1),

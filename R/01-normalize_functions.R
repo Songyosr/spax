@@ -88,15 +88,10 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
 
   # Built-in methods need non-negative weights; a custom method gets x as is
   if (!is.function(method)) {
-    .chck_nonnegative_weights(x, "weights")
-  }
-
-  # Method validation - handle both string methods and custom functions
-  if (!is.function(method)) {
-    valid_methods <- c("identity", "standard", "semi", "reference")
-    if (!method %in% valid_methods) {
+    if (!.is_method_name(method, c("identity", "standard", "semi", "reference"))) {
       .stop("Invalid normalization method specified")
     }
+    .chck_nonnegative_weights(x, "weights")
     # ref_value validation
     if ((method == "reference") && !is.null(ref_value)) {
       .chck_is_numeric(ref_value, "ref_value")
@@ -106,10 +101,6 @@ calc_normalize <- function(x, method = "standard", ref_value = NULL,
       }
     }
   }
-
-
-
-
   # a0 validation
   .chck_is_numeric(a0, "a0")
   .chck_length(length(a0), 1, "a0")

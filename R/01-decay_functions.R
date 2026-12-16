@@ -245,7 +245,7 @@ calc_decay <- function(distance, method = "gaussian", sigma = NULL, snap = FALSE
 
   # Check method is either a character or function
   if (!is.function(method)) {
-    if (!method %in% c("gaussian", "exponential", "power", "inverse", "binary")) {
+    if (!.is_method_name(method, c("gaussian", "exponential", "power", "inverse", "binary"))) {
       .stop("Invalid method specified")
     }
 

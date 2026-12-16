@@ -108,6 +108,12 @@
 }
 
 # 1. Basic Type Check ----------------------------------------------------------
+# switch() treats factors and numbers as positions, even if a factor's label
+# matches an allowed name. Check the selector before dispatch.
+.is_method_name <- function(method, choices) {
+  is.character(method) && length(method) == 1L && method %in% choices
+}
+
 #' Check if input is of a specific structure* (or range of classes)
 #' @noRd
 .chck_class <- function(x, classes, name = "Input") {
@@ -193,7 +199,7 @@
 .chck_positive_integer <- function(x, name = "Input") {
   .chck_is_numeric(x, name = name)
   .chck_length(length(x), 1, name = name)
-  if (!is.finite(x) || x < 1 || x != as.integer(x)) {
+  if (!is.finite(x) || x < 1 || x > .Machine$integer.max || x != floor(x)) {
     .stop(sprintf("%s must be a positive integer", name))
   }
   invisible(TRUE)

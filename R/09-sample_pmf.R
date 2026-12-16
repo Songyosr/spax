@@ -10,11 +10,13 @@
 #'   - Raw density values that will be converted to PMF (except in snap mode)
 #' @param n Integer or NULL. Fixed number of samples for deterministic sampling.
 #'   If specified, overrides probabilistic sampling parameters.
-#' @param size Integer or NULL. Population size parameter for probability distributions.
+#' @param size Positive finite population size or NULL. For binomial sampling
+#'   this must be a whole number.
 #'   If NULL and input is density (not PMF), the rounded total of the data
 #'   is used.
 #' @param prob Numeric between 0 and 1. Probability parameter for sampling methods
-#'   (e.g., disease prevalence, detection probability).
+#'   (e.g., disease prevalence, detection probability). Negative binomial
+#'   sampling requires a strictly positive probability.
 #' @param method Character string or function specifying sampling method:
 #'   - `"poisson"`: Random size with mean `size * prob`
 #'   - `"binomial"`: Random size from binomial(`size`, `prob`)
@@ -62,7 +64,7 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
                        evolve_prop = 1, seed = NULL, replace_0 = TRUE,
                        snap = FALSE, ...) {
   if (!snap) {
-    .chck_sample_pmf(x, n, size, prob, method, iterations, evolve_prop, snap)
+    .chck_sample_pmf(x, n, prob, method, iterations, evolve_prop, seed, replace_0)
     pmf_result <- .chck_n_convert_pmf(x)
     x <- pmf_result$pmf
     if (is.null(size) && is.null(n) && !is.null(pmf_result$total)) {
@@ -148,15 +150,14 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
 #'
 #' @param x SpatRaster input
 #' @param n Sample size
-#' @param size Population size
 #' @param prob Probability parameter
 #' @param method Sampling method
 #' @param iterations Number of iterations
 #' @param evolve_prop Evolution proportion
-#' @param snap Logical for snap mode
+#' @param seed Optional integer seed
+#' @param replace_0 Whether to replace zero counts with NA
 #' @noRd
-.chck_sample_pmf <- function(x, n, size, prob, method, iterations, evolve_prop, snap) {
-  # Essential validation (always run)
+.chck_sample_pmf <- function(x, n, prob, method, iterations, evolve_prop, seed, replace_0) {
   if (!inherits(x, "SpatRaster")) {
     .stop("Input 'x' must be a SpatRaster object")
   }
@@ -164,29 +165,31 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
     .stop("Input 'x' must have a single layer")
   }
 
-  # Extended validation (skip if snap=TRUE)
-  if (!snap) {
-    if (iterations < 1 || !is.numeric(iterations) || iterations != as.integer(iterations)) {
-      .stop("iterations must be a positive integer")
-    }
-
-    if (is.null(n) && is.character(method) && is.null(prob)) {
-      .stop("Either n or prob (with size, unless x holds raw density) must be ",
-           "specified for built-in methods")
-    }
-
-    if (!is.null(prob) && (prob < 0 || prob > 1)) {
-      .stop("prob must be between 0 and 1")
-    }
-
-    if (!is.numeric(evolve_prop) || evolve_prop < 0 || evolve_prop > 1) {
-      .stop("evolve_prop must be between 0 and 1")
-    }
-
-    if (is.character(method) && !method %in% c("poisson", "binomial", "nbinom")) {
-      .stop("Unknown method string. Use 'poisson', 'binomial', 'nbinom', or provide a function")
-    }
+  .chck_positive_integer(iterations, "iterations")
+  if (!is.function(method) && !.is_method_name(method, c("poisson", "binomial", "nbinom"))) {
+    .stop("Unknown method string. Use 'poisson', 'binomial', 'nbinom', or provide a function")
   }
+  if (is.null(n) && is.character(method) && is.null(prob)) {
+    .stop("Either n or prob (with size, unless x holds raw density) must be ",
+         "specified for built-in methods")
+  }
+  if (!is.null(prob) && !.is_probability(prob)) {
+    .stop("prob must be between 0 and 1")
+  }
+  if (!.is_probability(evolve_prop)) {
+    .stop("evolve_prop must be between 0 and 1")
+  }
+  if (!is.null(seed) && (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+                        abs(seed) > .Machine$integer.max || seed != floor(seed))) {
+    .stop("seed must be a single integer in the R integer range")
+  }
+  if (!is.logical(replace_0) || length(replace_0) != 1L || is.na(replace_0)) {
+    .stop("replace_0 must be TRUE or FALSE")
+  }
+}
+
+.is_probability <- function(x) {
+  is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 0 && x <= 1
 }
 
 #' Check and convert input to PMF
@@ -233,22 +236,27 @@ sample_pmf <- function(x, n = NULL, size = NULL, prob = NULL,
     if (length(result) != iterations) {
       .stop(sprintf("Custom method must return %d values (one per iteration)", iterations))
     }
-    if (any(result < 0) || any(result != as.integer(result))) {
+    if (.any_nonfinite(result) || any(result < 0) || any(result != floor(result))) {
       .stop("Custom method must return non-negative integer values")
     }
     return(result)
   }
 
   # For built-in methods, we need size and prob
-  if (is.null(size) || !is.numeric(size) || is.na(size) || size <= 0) {
+  if (!is.numeric(size) || length(size) != 1L || !is.finite(size) || size <= 0) {
     .stop("Valid size parameter required for probabilistic sampling")
   }
 
-  if (is.null(prob) || !is.numeric(prob) || is.na(prob) || prob < 0 || prob > 1) {
+  if (!.is_probability(prob)) {
     .stop("Valid probability parameter (between 0 and 1) required for probabilistic sampling")
   }
 
-  # Built-in methods
+  if (method == "binomial" && size != floor(size)) {
+    .stop("size must be a whole number for binomial sampling")
+  }
+  if (method == "nbinom" && prob == 0) {
+    .stop("prob must be positive for negative binomial sampling")
+  }
   switch(method,
     "poisson" = rpois(iterations, lambda = size * prob),
     "binomial" = rbinom(iterations, size = size, prob = prob),

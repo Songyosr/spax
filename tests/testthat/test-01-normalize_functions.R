@@ -80,6 +80,7 @@ test_that("calc_normalize validates its inputs unless snapped", {
 
   expect_error(calc_normalize(numeric(0)), "Input weights cannot be empty")
   expect_error(calc_normalize(x, "invalid_method"), "Invalid normalization method")
+  expect_error(calc_normalize(x, factor("standard")), "Invalid normalization method")
   expect_error(calc_normalize("not_numeric", "standard"))
   expect_error(calc_normalize(x, "reference", ref_value = "a"),
                "ref_value must be numeric")

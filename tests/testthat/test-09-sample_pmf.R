@@ -22,6 +22,17 @@ test_that("sample_pmf validates its inputs", {
   expect_error(sample_pmf(pmf, n = 10, iterations = 0),
                "iterations must be a positive integer")
   expect_error(sample_pmf(pmf, n = 10, method = "invalid"), "Unknown method string")
+  for (method in list(factor("binomial"), 1L, c("poisson", "binomial"))) {
+    expect_error(sample_pmf(pmf, size = 10, prob = 1, method = method), "Unknown method string")
+  }
+  expect_error(sample_pmf(pmf, n = 10, iterations = 2^31), "iterations must be a positive integer")
+  expect_error(sample_pmf(pmf, n = 10, seed = 1.9), "seed must be a single integer")
+  expect_error(sample_pmf(pmf, n = 10, replace_0 = NA), "replace_0 must be")
+  expect_error(sample_pmf(pmf, n = 10, evolve_prop = NA_real_), "evolve_prop must be")
+  expect_error(sample_pmf(pmf, size = 10, prob = c(0, 1)), "prob must be")
+  expect_error(sample_pmf(pmf, size = Inf, prob = 1), "Valid size")
+  expect_error(sample_pmf(pmf, size = 1.5, prob = 1, method = "binomial"), "whole number")
+  expect_error(sample_pmf(pmf, size = 10, prob = 0, method = "nbinom"), "prob must be positive")
   expect_error(sample_pmf(toy_rast(0, 5, 5), n = 10), "Sum of all values")
   expect_error(sample_pmf(toy_rast(NA_real_, 5, 5), n = 10), "only NA values")
   expect_error(sample_pmf(toy_rast(c(-1, 2), 1, 2), n = 0), "values in x must be >= 0")
@@ -36,6 +47,7 @@ test_that("sample_pmf validates its inputs", {
   expect_error(sample_pmf(pmf, method = bad_method(c(1, 2))), "must return 1 values")
   expect_error(sample_pmf(pmf, method = bad_method(-1)), "non-negative integer")
   expect_error(sample_pmf(pmf, method = bad_method(1.5)), "non-negative integer")
+  expect_error(sample_pmf(pmf, method = bad_method(NA_real_)), "non-negative integer")
 })
 
 test_that("each realization holds the drawn number of samples", {

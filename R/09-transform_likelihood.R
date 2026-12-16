@@ -78,7 +78,7 @@ transform_likelihood <- function(x, value_col = NULL, template = NULL,
     }
 
     # Method validation
-    if (!method %in% c("mean", "sum", "custom")) {
+    if (!.is_method_name(method, c("mean", "sum", "custom"))) {
       .stop("Invalid method specified")
     }
     if (method == "custom" && is.null(ref_value)) {
